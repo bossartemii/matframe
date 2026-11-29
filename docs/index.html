@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MatFrame — iframe migliorato</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sala controllo tecnica, asciutta, sicura
+   IDEA: un pannello strumenti in cui il frame è un modulo vivo collegato da cavi
+   PICTURE: la demo funzionante in alto, con il registro dei messaggi accanto
+   COLOUR and TYPE: acciaio #d5dbe0, nero, bianco, rosso allarme #e8251a; notte #16191c; Inter Tight + Inter
+   LAYOUT: modulo dominante al 60%, strisce sottili impilate accanto; poi fallback, confronto, codice */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#1f2327);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#4a535b,#9aa4ad);--line:light-dark(#b9c1c8,#30363c);--red:#e8251a;--code:light-dark(#0d0f11,#0b0d0f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,6vw,52px);letter-spacing:-.02em}
+h1 b{color:var(--red);font-weight:700}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+.lead{font-size:17px;color:var(--mute);max-width:62ch;margin:12px 0 0}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.tag{font:500 13px/1 Inter;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:999px;white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.mod{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px}
+.modhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 10px;font-size:13px;color:var(--mute)}
+.led{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.led::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.led[data-s=ready]::before{background:#1fae5b}.led[data-s=error]::before{background:var(--red)}.led[data-s=loading]::before{background:#e0a400}
+mat-frame{--mf-bg:light-dark(#eef1f3,#262b30);--mf-ink:var(--ink)}
+.side{display:grid;gap:12px}
+.strip{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.strip h3{font:600 15px/1.2 "Inter Tight",Inter;margin:0 0 8px}
+.big{font:700 clamp(32px,5vw,44px)/1 "Inter Tight",Inter;font-variant-numeric:tabular-nums}
+.big small{font-size:16px;color:var(--mute);font-weight:500}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.log{list-style:none;margin:0;padding:0;font:13px/1.45 "JetBrains Mono",monospace;max-height:190px;overflow:auto;display:grid;gap:6px}
+.log li{border-left:3px solid var(--line);padding-left:8px;overflow-wrap:anywhere}
+.log li.rx{border-color:var(--red)}
+.log:empty::after{content:"Nessun messaggio ancora.";color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.mod p{margin:0 0 12px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 14px "Inter Tight",Inter;background:var(--ink);color:var(--bg)}
+td:first-child{font-weight:600}
+.no{color:var(--mute)}.si{color:var(--ink)}
+.si::before{content:"● ";color:var(--red)}
+.codebox{position:relative;background:var(--code);color:#e7ecef;border-radius:14px}
+pre{margin:0;padding:18px;overflow-x:auto;font:13.5px/1.6 "JetBrains Mono",monospace}
+.copy{position:absolute;top:10px;right:10px;min-height:36px;font-size:13px;background:#e7ecef;color:#0d0f11;border-color:#e7ecef}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:860px){.hero,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:500}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script id="mflib">/*! MatFrame v0.1.0 — a better <iframe>. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
+(function (global) {
+  'use strict';
+
+  var SANDBOX = {
+    strict: 'allow-scripts',
+    standard: 'allow-scripts allow-forms allow-popups allow-modals',
+    trusted: 'allow-scripts allow-forms allow-popups allow-modals allow-same-origin allow-downloads'
+  };
+  var seq = 0;
+
+  /* UI and error strings. Override any of them: MatFrame.strings.retry = 'Riprova' */
+  var T = {
+    retry: 'Retry',
+    open: 'Open in new tab ↗',
+    noReply: 'The content did not respond in time. It may be blocked or not compatible.',
+    slow: 'Loading is taking too long.',
+    removed: 'MatFrame was removed from the page',
+    reloaded: 'Content was reloaded',
+    timeout: 'Timed out calling',
+    notExposedParent: 'Method not exposed by the parent:',
+    notExposedChild: 'Method not exposed by the child:',
+    title: 'Embedded content'
+  };
+
+  var CSS = [
+    ':host{display:block;position:relative;height:300px;border-radius:var(--mf-radius,14px);overflow:hidden;',
+    'background:var(--mf-bg,#ececef);transition:height .25s ease}',
+    '.wrap{position:absolute;inset:0}',
+    'iframe{border:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .3s}',
+    ':host([state=ready]) iframe{opacity:1}',
+    '.skel{position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent) var(--mf-bg,#ececef);',
+    'background-size:200% 100%;animation:sh 1.2s linear infinite}',
+    ':host([state=ready]) .skel,:host([state=error]) .skel{display:none}',
+    '@keyframes sh{from{background-position:150% 0}to{background-position:-50% 0}}',
+    '.err{display:none;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;',
+    'padding:16px;text-align:center;font:15px/1.4 system-ui,sans-serif;color:var(--mf-ink,#222)}',
+    ':host([state=error]) .err{display:flex}',
+    '.err p{margin:0;max-width:34ch}.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}',
+    '.err a,.err button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid currentColor;',
+    'background:transparent;color:inherit;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}',
+    '@media (prefers-reduced-motion:reduce){.skel{animation:none}:host,iframe{transition:none}}'
+  ].join('');
+
+  /* ---------------- Parent side: <mat-frame> ---------------- */
+  var Base = global.HTMLElement || function () {};
+
+  class MatFrameElement extends Base {
+    static get observedAttributes() { return ['src', 'srcdoc', 'theme']; }
+
+    constructor() {
+      super();
+      this._root = this.attachShadow({ mode: 'open' });
+      this._root.innerHTML = '<style>' + CSS + '</style><div class="wrap"><div class="skel" part="skeleton"></div>' +
+        '<div class="err" part="error"><p class="msg"></p><div class="row"><button class="retry" type="button"></button>' +
+        '<a class="open" target="_blank" rel="noopener"></a></div></div></div>';
+      this._wrap = this._root.querySelector('.wrap');
+      this._root.querySelector('.retry').addEventListener('click', () => this.reload());
+      this._frame = null;
+      this._pending = new Map();
+      this._handlers = {};
+      this._queue = [];
+      this._ready = false;
+      this._onMsg = this._onMsg.bind(this);
+    }
+
+    connectedCallback() {
+      this.setAttribute('state', this._st || 'idle');
+      window.addEventListener('message', this._onMsg);
+      if (this._started) return;
+      if (this.hasAttribute('lazy') && 'IntersectionObserver' in window) {
+        this._io = new IntersectionObserver((es) => {
+          if (es.some((e) => e.isIntersecting)) { this._io.disconnect(); this._start(); }
+        }, { rootMargin: this.getAttribute('lazy-margin') || '200px' });
+        this._io.observe(this);
+      } else this._start();
+    }
+
+    disconnectedCallback() {
+      window.removeEventListener('message', this._onMsg);
+      if (this._io) this._io.disconnect();
+      if (this._ro) this._ro.disconnect();
+      clearTimeout(this._timer);
+      this._rejectAll(T.removed);
+    }
+
+    attributeChangedCallback(name, oldV, newV) {
+      if (!this._started || oldV === newV) return;
+      if (name === 'theme') this._post({ t: 'theme', theme: newV });
+      else this._start();
+    }
+
+    /* Public API */
+    get state() { return this._st || 'idle'; }
+    get ready() { return this._ready; }
+    get contentWindow() { return this._frame ? this._frame.contentWindow : null; }
+
+    /** Call a function exposed by the child. Returns a Promise. */
+    call(method) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      var ms = +this.getAttribute('call-timeout') || 5000;
+      return new Promise((resolve, reject) => {
+        var id = ++seq;
+        var timer = setTimeout(() => { this._pending.delete(id); reject(new Error(T.timeout + ' "' + method + '"')); }, ms);
+        this._pending.set(id, { resolve: resolve, reject: reject, timer: timer });
+        this._send({ t: 'call', id: id, method: method, args: args });
+      });
+    }
+    /** Expose functions the child can call with MatFrame.child.call(). */
+    expose(handlers) { Object.assign(this._handlers, handlers); return this; }
+    /** Send an event to the child (MatFrame.child.on(name, fn)). */
+    emit(name, data) { this._send({ t: 'event', name: name, data: data }); }
+    reload() { this._start(); }
+
+    /* Internals */
+    _start() {
+      this._started = true;
+      if (!this.hasAttribute('src') && !this.hasAttribute('srcdoc')) return; // stay idle until there is content
+      this._ready = false;
+      this._queue = [];
+      this._rejectAll(T.reloaded);
+      this._root.querySelector('.retry').textContent = T.retry;
+      this._root.querySelector('.open').textContent = T.open;
+      if (this._ro) this._ro.disconnect();
+      this._state('loading');
+
+      var src = this.getAttribute('src');
+      var doc = this.getAttribute('srcdoc');
+      var a = this._root.querySelector('.open');
+      a.href = src || '#';
+      a.style.display = src ? '' : 'none';
+
+      var old = this._frame;
+      var f = document.createElement('iframe');
+      var sb = this.getAttribute('sandbox') || 'standard';
+      if (sb !== 'none') f.setAttribute('sandbox', SANDBOX[sb] != null ? SANDBOX[sb] : sb);
+      f.title = this.getAttribute('title') || T.title;
+      if (this.hasAttribute('allow')) f.setAttribute('allow', this.getAttribute('allow'));
+      f.referrerPolicy = this.getAttribute('referrerpolicy') || 'strict-origin-when-cross-origin';
+      f.setAttribute('part', 'frame');
+      f.addEventListener('load', () => this._loaded(f));
+      if (doc != null) f.srcdoc = doc; else if (src) f.src = src;
+      this._frame = f;
+      if (old) old.remove();
+      this._wrap.insertBefore(f, this._wrap.firstChild);
+
+      clearTimeout(this._timer);
+      var ms = +this.getAttribute('timeout') || 10000;
+      this._timer = setTimeout(() => this._fail(this.hasAttribute('handshake') ? T.noReply : T.slow), ms);
+    }
+
+    _loaded(f) {
+      if (f !== this._frame) return;
+      if (!this.hasAttribute('handshake')) { clearTimeout(this._timer); if (this._st !== 'ready') this._state('ready'); }
+      this._watchSameOrigin();
+      this._fire('mf-load');
+    }
+
+    _watchSameOrigin() {
+      if (!this.hasAttribute('auto-height')) return;
+      var d = null;
+      try { d = this._frame.contentDocument; } catch (e) {}
+      if (!d || !d.documentElement) return; // cross-origin: the child reports its height
+      var el = d.documentElement;
+      this._ro = new ResizeObserver(() => this._setHeight(el.getBoundingClientRect().height));
+      this._ro.observe(el);
+    }
+
+    _onMsg(e) {
+      if (!this._frame || e.source !== this._frame.contentWindow) return;
+      var m = e.data;
+      if (!m || m.__mf !== 1) return;
+      var allowed = this.getAttribute('origin');
+      if (allowed && allowed !== '*' && e.origin !== allowed) return;
+
+      switch (m.t) {
+        case 'hello':
+          this._ready = true;
+          clearTimeout(this._timer);
+          this._state('ready');
+          if (this.hasAttribute('theme')) this._post({ t: 'theme', theme: this.getAttribute('theme') });
+          this._queue.splice(0).forEach((x) => this._post(x));
+          this._fire('mf-ready');
+          break;
+        case 'height':
+          if (this.hasAttribute('auto-height')) this._setHeight(m.h);
+          break;
+        case 'result': {
+          var p = this._pending.get(m.id);
+          if (!p) return;
+          this._pending.delete(m.id);
+          clearTimeout(p.timer);
+          if (m.error) p.reject(new Error(m.error)); else p.resolve(m.value);
+          break;
+        }
+        case 'call': this._handleCall(m); break;
+        case 'event': this._fire('mf-message', { name: m.name, data: m.data }); break;
+      }
+    }
+
+    async _handleCall(m) {
+      var r;
+      try {
+        var fn = this._handlers[m.method];
+        if (typeof fn !== 'function') throw new Error(T.notExposedParent + ' ' + m.method);
+        r = { value: await fn.apply(this, m.args || []) };
+      } catch (err) { r = { error: String((err && err.message) || err) }; }
+      this._post(Object.assign({ t: 'result', id: m.id }, r));
+    }
+
+    _send(m) { if (this._ready) this._post(m); else this._queue.push(m); }
+    _post(m) {
+      var w = this.contentWindow;
+      if (w) w.postMessage(Object.assign({ __mf: 1 }, m), this.getAttribute('origin') || '*');
+    }
+
+    _setHeight(h) {
+      h = Math.ceil(+h || 0);
+      var min = +this.getAttribute('min-height') || 0;
+      var max = +this.getAttribute('max-height') || Infinity;
+      h = Math.max(min, Math.min(max, h));
+      if (h === this._h) return;
+      this._h = h;
+      this.style.height = h + 'px';
+      this._fire('mf-resize', { height: h });
+    }
+
+    _state(s) { this._st = s; this.setAttribute('state', s); this._fire('mf-state', { state: s }); }
+
+    _fail(msg) {
+      this._root.querySelector('.msg').textContent = msg;
+      this._state('error');
+      this._fire('mf-error', { message: msg });
+    }
+
+    _rejectAll(why) {
+      this._pending.forEach((p) => { clearTimeout(p.timer); p.reject(new Error(why)); });
+      this._pending.clear();
+    }
+
+    _fire(name, detail) {
+      this.dispatchEvent(new CustomEvent(name, { detail: detail || {}, bubbles: true, composed: true }));
+    }
+  }
+
+  /* ---------------- Child side: MatFrame.child ---------------- */
+  var child = {
+    _h: {}, _ev: {}, _p: new Map(), _seq: 0, _origin: '*', _themeFns: [], _on: false,
+
+    /** Call this inside the embedded page. */
+    init: function (opts) {
+      opts = opts || {};
+      if (child._on || global.parent === global) return child;
+      child._on = true;
+      child._origin = opts.parentOrigin || '*';
+
+      global.addEventListener('message', function (e) {
+        if (e.source !== global.parent) return;
+        var m = e.data;
+        if (!m || m.__mf !== 1) return;
+        if (child._origin !== '*' && e.origin !== child._origin) return;
+        if (m.t === 'theme') {
+          if (m.theme) document.documentElement.dataset.theme = m.theme;
+          child._themeFns.forEach(function (fn) { fn(m.theme); });
+        } else if (m.t === 'call') {
+          Promise.resolve().then(function () {
+            var fn = child._h[m.method];
+            if (typeof fn !== 'function') throw new Error(T.notExposedChild + ' ' + m.method);
+            return fn.apply(null, m.args || []);
+          }).then(function (v) { child._post({ t: 'result', id: m.id, value: v }); },
+                  function (err) { child._post({ t: 'result', id: m.id, error: String((err && err.message) || err) }); });
+        } else if (m.t === 'result') {
+          var p = child._p.get(m.id);
+          if (!p) return;
+          child._p.delete(m.id);
+          if (m.error) p.reject(new Error(m.error)); else p.resolve(m.value);
+        } else if (m.t === 'event') {
+          (child._ev[m.name] || []).forEach(function (fn) { fn(m.data); });
+        }
+      });
+
+      var go = function () {
+        var report = function () {
+          child._post({ t: 'height', h: document.documentElement.getBoundingClientRect().height });
+        };
+        if ('ResizeObserver' in global) {
+          var ro = new ResizeObserver(report);
+          ro.observe(document.documentElement);
+          if (document.body) ro.observe(document.body);
+        }
+        global.addEventListener('load', report);
+        report();
+        child._post({ t: 'hello' });
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+      return child;
+    },
+    expose: function (h) { Object.assign(child._h, h); return child; },
+    call: function (method) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      return new Promise(function (resolve, reject) {
+        var id = ++child._seq;
+        child._p.set(id, { resolve: resolve, reject: reject });
+        child._post({ t: 'call', id: id, method: method, args: args });
+      });
+    },
+    emit: function (name, data) { child._post({ t: 'event', name: name, data: data }); },
+    on: function (name, fn) { (child._ev[name] = child._ev[name] || []).push(fn); return child; },
+    onTheme: function (fn) { child._themeFns.push(fn); return child; },
+    _post: function (m) { global.parent.postMessage(Object.assign({ __mf: 1 }, m), child._origin); }
+  };
+
+  if (global.customElements && !global.customElements.get('mat-frame')) {
+    global.customElements.define('mat-frame', MatFrameElement);
+  }
+  global.MatFrame = { version: '0.1.0', Element: MatFrameElement, child: child, sandbox: SANDBOX, strings: T };
+  if (typeof module === 'object' && module.exports) module.exports = global.MatFrame;
+})(typeof window !== 'undefined' ? window : this);
+</script>
+</head>
+<body>
+
+<section class="band">
+<div class="in">
+  <div class="top">
+    <div>
+      <h1>Mat<b>Frame</b></h1>
+      <p class="lead">L'iframe che si adatta al contenuto, parla con la pagina e non si rompe in silenzio. Un tag, <code>&lt;mat-frame&gt;</code>, zero dipendenze.</p>
+    </div>
+    <span class="tag">v0.1 · circa 4 KB gzip</span>
+  </div>
+
+  <div class="hero">
+    <div class="mod">
+      <div class="modhead"><span>&lt;mat-frame auto-height sandbox="strict"&gt;</span><span class="led" id="led1" data-s="idle">idle</span></div>
+      <mat-frame id="f1" auto-height min-height="160" sandbox="strict" title="Demo lista" theme="light"></mat-frame>
+    </div>
+
+    <div class="side">
+      <div class="strip">
+        <h3>Altezza automatica</h3>
+        <div class="big"><span id="hval">—</span> <small>px</small></div>
+        <p class="note" style="margin:6px 0 0">Aggiungi righe dentro il frame: niente barre di scorrimento, niente altezza fissa.</p>
+      </div>
+      <div class="strip">
+        <h3>Ponte RPC con Promise</h3>
+        <div class="btns">
+          <button id="ask" type="button">Chiedi i dati al frame</button>
+          <button id="theme" class="ghost" type="button">Tema: chiaro</button>
+        </div>
+      </div>
+      <div class="strip">
+        <h3>Registro messaggi</h3>
+        <ul class="log" id="log"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="in grid2">
+  <div class="mod">
+    <h2>Non si rompe in silenzio</h2>
+    <p>Un iframe bloccato resta un riquadro bianco. MatFrame aspetta il saluto del contenuto (<code>handshake</code>) e, se non arriva, mostra un messaggio con “Riprova” e “Apri in nuova scheda”.</p>
+    <div class="modhead"><span>handshake timeout="2500"</span><span class="led" id="led2" data-s="idle">idle</span></div>
+    <mat-frame id="f2" handshake timeout="2500" sandbox="strict" style="height:200px" title="Demo fallback"></mat-frame>
+  </div>
+  <div class="mod">
+    <h2>Carica solo quando serve</h2>
+    <p>Con <code>lazy</code> il contenuto parte quando il frame entra nello schermo, con uno scheletro animato al posto del bianco. Lo stato è leggibile da CSS: <code>mat-frame[state=ready]</code>.</p>
+    <div class="modhead"><span>lazy auto-height</span><span class="led" id="led3" data-s="idle">idle</span></div>
+    <mat-frame id="f3" lazy auto-height min-height="120" sandbox="strict" title="Demo lazy"></mat-frame>
+  </div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="in">
+  <h2>Iframe contro MatFrame</h2>
+  <table class="stack">
+    <thead><tr><th>Funzione</th><th>&lt;iframe&gt;</th><th>&lt;mat-frame&gt;</th></tr></thead>
+    <tbody id="cmp"></tbody>
+  </table>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="in">
+  <h2>Come si usa</h2>
+  <div class="grid2">
+    <div class="codebox"><button class="copy" type="button" data-for="c1">Copia</button><pre id="c1"></pre></div>
+    <div class="codebox"><button class="copy" type="button" data-for="c2">Copia</button><pre id="c2"></pre></div>
+  </div>
+  <p class="note">In produzione imposta <code>origin="https://sito-del-figlio.it"</code> sul genitore e <code>parentOrigin</code> nel figlio: i messaggi da altre origini vengono ignorati.</p>
+</div>
+</section>
+
+<script>
+{
+  const LIB = document.getElementById('mflib').textContent;
+  Object.assign(MatFrame.strings, { retry: 'Riprova', open: 'Apri in nuova scheda ↗', noReply: 'Il contenuto non ha risposto in tempo. Potrebbe essere bloccato o non compatibile.', slow: 'Il caricamento sta impiegando troppo.', title: 'Contenuto incorporato' });
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const S = '<' + 'script>', E = '<' + '/script>';
+
+  const childCss = `:root{color-scheme:light;--bg:#fff;--ink:#0d0f11;--mute:#5a636b;--line:#dfe4e8}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1f2327;--ink:#eef1f3;--mute:#9aa4ad;--line:#353b41}
+html{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}body{margin:0;padding:16px}
+h3{margin:0 0 10px;font-size:17px}ul{list-style:none;margin:0 0 12px;padding:0}li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+li span{color:var(--mute);font-size:13px;white-space:nowrap}.b{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;min-height:42px;padding:0 14px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.g{background:transparent;color:var(--ink)}p{margin:10px 0 0;color:var(--mute);font-size:13px}`;
+
+  const heroChild = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width"><style>${childCss}</style>${S}${LIB}${E}</head><body>
+<h3>Traslochi della settimana</h3><ul id="l"></ul>
+<div class="b"><button id="add">Aggiungi riga</button><button class="g" id="rm">Togli riga</button><button class="g" id="ping">Avvisa il genitore</button></div>
+<p id="out">Contenuto dentro il frame (dati di esempio).</p>
+${S}
+var jobs=[['Brescia → Milano','lun'],['Modena centro','mar'],['Reggio Emilia → Parma','mer'],['Sassuolo','gio'],['Correggio → Carpi','ven'],['Desenzano','sab']];
+var n=2,l=document.getElementById('l');
+function draw(){l.innerHTML='';for(var i=0;i<n;i++){var j=jobs[i%jobs.length],li=document.createElement('li');li.textContent=j[0];var s=document.createElement('span');s.textContent=j[1];li.appendChild(s);l.appendChild(li);}}
+draw();
+document.getElementById('add').onclick=function(){n=Math.min(n+1,12);draw();MatFrame.child.emit('righe',n);};
+document.getElementById('rm').onclick=function(){n=Math.max(n-1,0);draw();MatFrame.child.emit('righe',n);};
+document.getElementById('ping').onclick=function(){MatFrame.child.call('notify','Ciao dal frame!').then(function(r){document.getElementById('out').textContent='Il genitore risponde: '+r;});};
+MatFrame.child.expose({getInfo:function(){return {righe:n,tema:document.documentElement.dataset.theme||'chiaro',ora:new Date().toLocaleTimeString('it-IT')};}}).init();
+${E}</body></html>`;
+
+  const silentChild = `<!DOCTYPE html><html><head><style>${childCss}</style></head><body><p>Questo contenuto non risponde mai…</p></body></html>`;
+
+  const lazyChild = `<!DOCTYPE html><html><head><style>${childCss}</style>${S}${LIB}${E}</head><body>
+<h3>Caricato adesso</h3><p id="t" style="margin:0"></p>
+${S}document.getElementById('t').textContent='Partito alle '+new Date().toLocaleTimeString('it-IT')+', quando è entrato nello schermo.';MatFrame.child.init();${E}</body></html>`;
+
+  const log = (txt, incoming) => {
+    const li = document.createElement('li');
+    li.textContent = (incoming ? '← ' : '→ ') + txt;
+    if (incoming) li.className = 'rx';
+    $('log').prepend(li);
+  };
+  const led = (frame, id) => frame.addEventListener('mf-state', (e) => { $(id).dataset.s = e.detail.state; $(id).textContent = e.detail.state; });
+
+  const f1 = $('f1'), f2 = $('f2'), f3 = $('f3');
+  led(f1, 'led1'); led(f2, 'led2'); led(f3, 'led3');
+
+  f1.expose({ notify: (msg) => { log('frame chiama notify("' + msg + '")', true); return 'ricevuto alle ' + new Date().toLocaleTimeString('it-IT'); } });
+  f1.addEventListener('mf-resize', (e) => { $('hval').textContent = e.detail.height; });
+  f1.addEventListener('mf-ready', () => log('handshake completato', true));
+  f1.addEventListener('mf-message', (e) => log('evento "' + e.detail.name + '": ' + JSON.stringify(e.detail.data), true));
+  f1.setAttribute('srcdoc', heroChild);
+
+  $('ask').addEventListener('click', async () => {
+    log('call("getInfo")');
+    try { log('risposta: ' + JSON.stringify(await f1.call('getInfo')), true); }
+    catch (err) { log('errore: ' + err.message, true); }
+  });
+  $('theme').addEventListener('click', (e) => {
+    const dark = f1.getAttribute('theme') !== 'dark';
+    f1.setAttribute('theme', dark ? 'dark' : 'light');
+    e.currentTarget.textContent = 'Tema: ' + (dark ? 'scuro' : 'chiaro');
+    log('tema → ' + (dark ? 'dark' : 'light'));
+  });
+
+  f2.setAttribute('srcdoc', silentChild);
+  f3.setAttribute('srcdoc', lazyChild);
+
+  const rows = [
+    ['Altezza', 'Fissa: barre di scorrimento o spazi vuoti', 'Si adatta al contenuto, anche tra origini diverse'],
+    ['Comunicazione', 'postMessage a mano, senza risposte', 'call() con Promise in entrambe le direzioni, eventi, timeout'],
+    ['Errori e blocchi', 'Riquadro bianco, nessun segnale', 'Handshake, timeout, schermata con Riprova e Apri'],
+    ['Caricamento', 'loading="lazy" senza stato visibile', 'Lazy con scheletro e attributo state per il CSS'],
+    ['Sicurezza', 'sandbox da scrivere a mano', 'Preset strict / standard / trusted e filtro origine'],
+    ['Tema', 'Il contenuto non sa nulla della pagina', 'Tema chiaro/scuro sincronizzato nel figlio']
+  ];
+  $('cmp').innerHTML = rows.map((r) => `<tr><td>${esc(r[0])}</td><td class="no">${esc(r[1])}</td><td class="si">${esc(r[2])}</td></tr>`).join('');
+
+  $('c1').textContent = `<!-- Pagina genitore -->
+<script src="matframe.js"></` + `script>
+
+<mat-frame id="w" src="https://widget.esempio.it"
+  auto-height lazy handshake
+  sandbox="standard" origin="https://widget.esempio.it"
+  theme="dark" timeout="8000"></mat-frame>
+
+<script>
+  const w = document.getElementById('w');
+  w.expose({ salva: (dati) => api.salva(dati) });
+  w.addEventListener('mf-ready', async () => {
+    const info = await w.call('getInfo');
+    console.log(info);
+  });
+</` + `script>`;
+  $('c2').textContent = `<!-- Pagina incorporata (figlio) -->
+<script src="matframe.js"></` + `script>
+<script>
+  MatFrame.child
+    .expose({ getInfo: () => ({ utenti: 42 }) })
+    .onTheme((t) => console.log('tema', t))
+    .init({ parentOrigin: 'https://tuosito.it' });
+
+  // chiamare il genitore
+  MatFrame.child.call('salva', { nome: 'Dima' });
+</` + `script>`;
+
+  document.querySelectorAll('.copy').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($(b.dataset.for).textContent); b.textContent = 'Copiato'; }
+    catch (e) { b.textContent = 'Seleziona e copia'; }
+    setTimeout(() => { b.textContent = 'Copia'; }, 1600);
+  }));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "matframe",
+  "version": "0.1.0",
+  "description": "A better <iframe>: auto-height, Promise-based messaging, lazy loading, fallback and theme sync. Zero dependencies.",
+  "main": "matframe.js",
+  "browser": "matframe.js",
+  "unpkg": "matframe.js",
+  "jsdelivr": "matframe.js",
+  "files": ["matframe.js", "README.md", "README.it.md", "LICENSE"],
+  "scripts": {
+    "build:demo": "node scripts/build-demo.mjs"
+  },
+  "keywords": ["iframe", "web-component", "custom-element", "postmessage", "auto-height", "resize", "embed", "widget", "rpc"],
+  "homepage": "https://bossartemii.github.io/matframe/",
+  "repository": { "type": "git", "url": "git+https://github.com/bossartemii/matframe.git" },
+  "bugs": { "url": "https://github.com/bossartemii/matframe/issues" },
+  "author": "bossartemii",
+  "license": "MIT"
+}

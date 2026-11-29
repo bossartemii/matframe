@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MatFrame — child</title>
+<script src="../../matframe.js"></script>
+<style>
+  html { background: #fff; color: #111; font: 15px/1.5 system-ui, sans-serif; }
+  html[data-theme="dark"] { background: #1c1f23; color: #eef1f3; }
+  body { margin: 0; padding: 16px; }
+  button { font: inherit; padding: 8px 14px; margin-right: 8px; }
+</style>
+</head>
+<body>
+  <h2>Embedded page</h2>
+  <ul id="list"><li>Item 1</li></ul>
+  <button id="add">Add item</button>
+  <button id="greet">Call the parent</button>
+  <p id="msg"></p>
+
+  <script>
+    const list = document.getElementById('list');
+
+    document.getElementById('add').onclick = () => {
+      const li = document.createElement('li');
+      li.textContent = 'Item ' + (list.children.length + 1);
+      list.appendChild(li); // the parent frame grows automatically
+    };
+
+    document.getElementById('greet').onclick = async () => {
+      document.getElementById('msg').textContent = await MatFrame.child.call('greet', 'child');
+    };
+
+    MatFrame.child
+      .expose({ getInfo: () => ({ items: list.children.length, time: new Date().toISOString() }) })
+      .init(); // in production: .init({ parentOrigin: 'https://your-site.com' })
+  </script>
+</body>
+</html>

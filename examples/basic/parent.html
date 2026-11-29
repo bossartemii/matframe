@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MatFrame — basic example</title>
+<script src="../../matframe.js"></script>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+  button { font: inherit; padding: 8px 14px; margin: 12px 8px 12px 0; }
+  pre { background: #f1f3f5; padding: 12px; border-radius: 8px; }
+</style>
+</head>
+<body>
+  <h1>Parent page</h1>
+
+  <!-- Serve this folder over http (e.g. `npx serve .`) so both pages share an origin, or host child.html anywhere. -->
+  <mat-frame id="w" src="child.html" auto-height handshake min-height="120" theme="light"></mat-frame>
+
+  <button id="ask">Ask the child</button>
+  <button id="theme">Toggle theme</button>
+  <pre id="out">Waiting…</pre>
+
+  <script>
+    const w = document.getElementById('w');
+    const out = document.getElementById('out');
+
+    w.expose({ greet: (name) => 'Hello ' + name + ', from the parent!' });
+
+    w.addEventListener('mf-ready', () => { out.textContent = 'Child is ready.'; });
+    w.addEventListener('mf-resize', (e) => console.log('height', e.detail.height));
+    w.addEventListener('mf-error', (e) => { out.textContent = 'Error: ' + e.detail.message; });
+
+    document.getElementById('ask').onclick = async () => {
+      out.textContent = JSON.stringify(await w.call('getInfo'), null, 2);
+    };
+    document.getElementById('theme').onclick = () => {
+      w.setAttribute('theme', w.getAttribute('theme') === 'dark' ? 'light' : 'dark');
+    };
+  </script>
+</body>
+</html>
