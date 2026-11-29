@@ -6,14 +6,43 @@
   "browser": "matframe.js",
   "unpkg": "matframe.js",
   "jsdelivr": "matframe.js",
-  "files": ["matframe.js", "README.md", "README.it.md", "LICENSE"],
+  "files": [
+    "matframe.js",
+    "matframe.d.ts",
+    "llms.txt",
+    "integrations",
+    "README.md",
+    "README.it.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build:demo": "node scripts/build-demo.mjs"
   },
-  "keywords": ["iframe", "web-component", "custom-element", "postmessage", "auto-height", "resize", "embed", "widget", "rpc"],
+  "keywords": [
+    "iframe",
+    "web-component",
+    "custom-element",
+    "postmessage",
+    "auto-height",
+    "resize",
+    "embed",
+    "widget",
+    "rpc",
+    "ai",
+    "llms-txt",
+    "cursor",
+    "claude-code",
+    "vibe-coding"
+  ],
   "homepage": "https://bossartemii.github.io/matframe/",
-  "repository": { "type": "git", "url": "git+https://github.com/bossartemii/matframe.git" },
-  "bugs": { "url": "https://github.com/bossartemii/matframe/issues" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bossartemii/matframe.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bossartemii/matframe/issues"
+  },
   "author": "bossartemii",
-  "license": "MIT"
+  "license": "MIT",
+  "types": "matframe.d.ts"
 }

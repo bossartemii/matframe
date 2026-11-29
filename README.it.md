@@ -67,6 +67,10 @@ Object.assign(MatFrame.strings, {
 
 Documentazione completa di attributi, API ed eventi nel [README in inglese](README.md).
 
+## Con gli assistenti AI
+
+Per far usare `<mat-frame>` al posto di `<iframe>` in automatico a Claude Code, Cursor, Windsurf, Copilot, Lovable, Bolt, v0 o Replit, copia il file pronto dalla cartella [`integrations/`](integrations).
+
 ## Licenza
 
 [MIT](LICENSE) — libero per uso personale e commerciale.

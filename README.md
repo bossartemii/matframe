@@ -164,6 +164,10 @@ Object.assign(MatFrame.strings, {
 
 Current Chrome, Edge, Firefox and Safari (Custom Elements, Shadow DOM, ResizeObserver, IntersectionObserver).
 
+## Use with AI coding tools
+
+Make Claude Code, Cursor, Windsurf, Copilot, Lovable, Bolt, v0 or Replit use `<mat-frame>` instead of `<iframe>` automatically: copy one ready-made rule file from [`integrations/`](integrations). Agents that read the web can use [`llms.txt`](llms.txt). TypeScript types are in [`matframe.d.ts`](matframe.d.ts).
+
 ## Contributing
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
