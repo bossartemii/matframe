@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MatFrame — iframe migliorato</title>
+<title>MatFrame — a better iframe</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
-/* VOICE: sala controllo tecnica, asciutta, sicura
-   IDEA: un pannello strumenti in cui il frame è un modulo vivo collegato da cavi
-   PICTURE: la demo funzionante in alto, con il registro dei messaggi accanto
-   COLOUR and TYPE: acciaio #d5dbe0, nero, bianco, rosso allarme #e8251a; notte #16191c; Inter Tight + Inter
-   LAYOUT: modulo dominante al 60%, strisce sottili impilate accanto; poi fallback, confronto, codice */
+/* VOICE: technical control room, dry, confident
+   IDEA: an instrument panel where the frame is a live module wired to the page
+   PICTURE: the working demo at the top, with the message log beside it
+   COLOUR and TYPE: steel #d5dbe0, black, white, alarm red #e8251a; night #16191c; Inter Tight + Inter
+   LAYOUT: dominant module at 60%, thin strips stacked beside it; then fallback, comparison, code */
 :root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#1f2327);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#4a535b,#9aa4ad);--line:light-dark(#b9c1c8,#30363c);--red:#e8251a;--code:light-dark(#0d0f11,#0b0d0f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .log{list-style:none;margin:0;padding:0;font:13px/1.45 "JetBrains Mono",monospace;max-height:190px;overflow:auto;display:grid;gap:6px}
 .log li{border-left:3px solid var(--line);padding-left:8px;overflow-wrap:anywhere}
 .log li.rx{border-color:var(--red)}
-.log:empty::after{content:"Nessun messaggio ancora.";color:var(--mute)}
+.log:empty::after{content:"No messages yet.";color:var(--mute)}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .mod p{margin:0 0 12px;color:var(--mute)}
 table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:14px;overflow:hidden}
@@ -390,32 +390,32 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
   <div class="top">
     <div>
       <h1>Mat<b>Frame</b></h1>
-      <p class="lead">L'iframe che si adatta al contenuto, parla con la pagina e non si rompe in silenzio. Un tag, <code>&lt;mat-frame&gt;</code>, zero dipendenze.</p>
+      <p class="lead">The iframe that fits its content, talks to the page and never fails silently. One tag, <code>&lt;mat-frame&gt;</code>, zero dependencies.</p>
     </div>
-    <span class="tag">v0.1 · circa 4 KB gzip</span>
+    <span class="tag">v0.1 · ~4 KB gzip</span>
   </div>
 
   <div class="hero">
     <div class="mod">
       <div class="modhead"><span>&lt;mat-frame auto-height sandbox="strict"&gt;</span><span class="led" id="led1" data-s="idle">idle</span></div>
-      <mat-frame id="f1" auto-height min-height="160" sandbox="strict" title="Demo lista" theme="light"></mat-frame>
+      <mat-frame id="f1" auto-height min-height="160" sandbox="strict" title="List demo" theme="light"></mat-frame>
     </div>
 
     <div class="side">
       <div class="strip">
-        <h3>Altezza automatica</h3>
+        <h3>Auto-height</h3>
         <div class="big"><span id="hval">—</span> <small>px</small></div>
-        <p class="note" style="margin:6px 0 0">Aggiungi righe dentro il frame: niente barre di scorrimento, niente altezza fissa.</p>
+        <p class="note" style="margin:6px 0 0">Add rows inside the frame: no scrollbars, no fixed height.</p>
       </div>
       <div class="strip">
-        <h3>Ponte RPC con Promise</h3>
+        <h3>Promise-based RPC bridge</h3>
         <div class="btns">
-          <button id="ask" type="button">Chiedi i dati al frame</button>
-          <button id="theme" class="ghost" type="button">Tema: chiaro</button>
+          <button id="ask" type="button">Ask the frame for data</button>
+          <button id="theme" class="ghost" type="button">Theme: light</button>
         </div>
       </div>
       <div class="strip">
-        <h3>Registro messaggi</h3>
+        <h3>Message log</h3>
         <ul class="log" id="log"></ul>
       </div>
     </div>
@@ -426,25 +426,25 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <section class="band" style="padding-top:0">
 <div class="in grid2">
   <div class="mod">
-    <h2>Non si rompe in silenzio</h2>
-    <p>Un iframe bloccato resta un riquadro bianco. MatFrame aspetta il saluto del contenuto (<code>handshake</code>) e, se non arriva, mostra un messaggio con “Riprova” e “Apri in nuova scheda”.</p>
+    <h2>Never fails silently</h2>
+    <p>A blocked iframe is just a blank box. MatFrame waits for the content to say hello (<code>handshake</code>) and, if it never does, shows a message with “Retry” and “Open in new tab”.</p>
     <div class="modhead"><span>handshake timeout="2500"</span><span class="led" id="led2" data-s="idle">idle</span></div>
-    <mat-frame id="f2" handshake timeout="2500" sandbox="strict" style="height:200px" title="Demo fallback"></mat-frame>
+    <mat-frame id="f2" handshake timeout="2500" sandbox="strict" style="height:200px" title="Fallback demo"></mat-frame>
   </div>
   <div class="mod">
-    <h2>Carica solo quando serve</h2>
-    <p>Con <code>lazy</code> il contenuto parte quando il frame entra nello schermo, con uno scheletro animato al posto del bianco. Lo stato è leggibile da CSS: <code>mat-frame[state=ready]</code>.</p>
+    <h2>Loads only when needed</h2>
+    <p>With <code>lazy</code> the content starts when the frame scrolls into view, with an animated skeleton instead of a blank box. The state is readable from CSS: <code>mat-frame[state=ready]</code>.</p>
     <div class="modhead"><span>lazy auto-height</span><span class="led" id="led3" data-s="idle">idle</span></div>
-    <mat-frame id="f3" lazy auto-height min-height="120" sandbox="strict" title="Demo lazy"></mat-frame>
+    <mat-frame id="f3" lazy auto-height min-height="120" sandbox="strict" title="Lazy demo"></mat-frame>
   </div>
 </div>
 </section>
 
 <section class="band" style="padding-top:0">
 <div class="in">
-  <h2>Iframe contro MatFrame</h2>
+  <h2>iframe vs MatFrame</h2>
   <table class="stack">
-    <thead><tr><th>Funzione</th><th>&lt;iframe&gt;</th><th>&lt;mat-frame&gt;</th></tr></thead>
+    <thead><tr><th>Feature</th><th>&lt;iframe&gt;</th><th>&lt;mat-frame&gt;</th></tr></thead>
     <tbody id="cmp"></tbody>
   </table>
 </div>
@@ -452,19 +452,18 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 
 <section class="band" style="padding-top:0">
 <div class="in">
-  <h2>Come si usa</h2>
+  <h2>How to use it</h2>
   <div class="grid2">
-    <div class="codebox"><button class="copy" type="button" data-for="c1">Copia</button><pre id="c1"></pre></div>
-    <div class="codebox"><button class="copy" type="button" data-for="c2">Copia</button><pre id="c2"></pre></div>
+    <div class="codebox"><button class="copy" type="button" data-for="c1">Copy</button><pre id="c1"></pre></div>
+    <div class="codebox"><button class="copy" type="button" data-for="c2">Copy</button><pre id="c2"></pre></div>
   </div>
-  <p class="note">In produzione imposta <code>origin="https://sito-del-figlio.it"</code> sul genitore e <code>parentOrigin</code> nel figlio: i messaggi da altre origini vengono ignorati.</p>
+  <p class="note">In production, set <code>origin="https://child-site.com"</code> on the parent and <code>parentOrigin</code> in the child: messages from other origins are ignored.</p>
 </div>
 </section>
 
 <script>
 {
   const LIB = document.getElementById('mflib').textContent;
-  Object.assign(MatFrame.strings, { retry: 'Riprova', open: 'Apri in nuova scheda ↗', noReply: 'Il contenuto non ha risposto in tempo. Potrebbe essere bloccato o non compatibile.', slow: 'Il caricamento sta impiegando troppo.', title: 'Contenuto incorporato' });
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const S = '<' + 'script>', E = '<' + '/script>';
@@ -478,25 +477,25 @@ button{font:inherit;min-height:42px;padding:0 14px;border-radius:999px;border:1p
 button.g{background:transparent;color:var(--ink)}p{margin:10px 0 0;color:var(--mute);font-size:13px}`;
 
   const heroChild = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width"><style>${childCss}</style>${S}${LIB}${E}</head><body>
-<h3>Traslochi della settimana</h3><ul id="l"></ul>
-<div class="b"><button id="add">Aggiungi riga</button><button class="g" id="rm">Togli riga</button><button class="g" id="ping">Avvisa il genitore</button></div>
-<p id="out">Contenuto dentro il frame (dati di esempio).</p>
+<h3>Moves this week</h3><ul id="l"></ul>
+<div class="b"><button id="add">Add row</button><button class="g" id="rm">Remove row</button><button class="g" id="ping">Ping the parent</button></div>
+<p id="out">Content inside the frame (sample data).</p>
 ${S}
-var jobs=[['Brescia → Milano','lun'],['Modena centro','mar'],['Reggio Emilia → Parma','mer'],['Sassuolo','gio'],['Correggio → Carpi','ven'],['Desenzano','sab']];
+var jobs=[['Brescia → Milan','Mon'],['Modena centre','Tue'],['Reggio Emilia → Parma','Wed'],['Sassuolo','Thu'],['Correggio → Carpi','Fri'],['Lake Garda','Sat']];
 var n=2,l=document.getElementById('l');
 function draw(){l.innerHTML='';for(var i=0;i<n;i++){var j=jobs[i%jobs.length],li=document.createElement('li');li.textContent=j[0];var s=document.createElement('span');s.textContent=j[1];li.appendChild(s);l.appendChild(li);}}
 draw();
-document.getElementById('add').onclick=function(){n=Math.min(n+1,12);draw();MatFrame.child.emit('righe',n);};
-document.getElementById('rm').onclick=function(){n=Math.max(n-1,0);draw();MatFrame.child.emit('righe',n);};
-document.getElementById('ping').onclick=function(){MatFrame.child.call('notify','Ciao dal frame!').then(function(r){document.getElementById('out').textContent='Il genitore risponde: '+r;});};
-MatFrame.child.expose({getInfo:function(){return {righe:n,tema:document.documentElement.dataset.theme||'chiaro',ora:new Date().toLocaleTimeString('it-IT')};}}).init();
+document.getElementById('add').onclick=function(){n=Math.min(n+1,12);draw();MatFrame.child.emit('rows',n);};
+document.getElementById('rm').onclick=function(){n=Math.max(n-1,0);draw();MatFrame.child.emit('rows',n);};
+document.getElementById('ping').onclick=function(){MatFrame.child.call('notify','Hello from the frame!').then(function(r){document.getElementById('out').textContent='Parent replied: '+r;});};
+MatFrame.child.expose({getInfo:function(){return {rows:n,theme:document.documentElement.dataset.theme||'light',time:new Date().toLocaleTimeString('en-GB')};}}).init();
 ${E}</body></html>`;
 
-  const silentChild = `<!DOCTYPE html><html><head><style>${childCss}</style></head><body><p>Questo contenuto non risponde mai…</p></body></html>`;
+  const silentChild = `<!DOCTYPE html><html><head><style>${childCss}</style></head><body><p>This content never answers…</p></body></html>`;
 
   const lazyChild = `<!DOCTYPE html><html><head><style>${childCss}</style>${S}${LIB}${E}</head><body>
-<h3>Caricato adesso</h3><p id="t" style="margin:0"></p>
-${S}document.getElementById('t').textContent='Partito alle '+new Date().toLocaleTimeString('it-IT')+', quando è entrato nello schermo.';MatFrame.child.init();${E}</body></html>`;
+<h3>Loaded just now</h3><p id="t" style="margin:0"></p>
+${S}document.getElementById('t').textContent='Started at '+new Date().toLocaleTimeString('en-GB')+', when it scrolled into view.';MatFrame.child.init();${E}</body></html>`;
 
   const log = (txt, incoming) => {
     const li = document.createElement('li');
@@ -509,69 +508,69 @@ ${S}document.getElementById('t').textContent='Partito alle '+new Date().toLocale
   const f1 = $('f1'), f2 = $('f2'), f3 = $('f3');
   led(f1, 'led1'); led(f2, 'led2'); led(f3, 'led3');
 
-  f1.expose({ notify: (msg) => { log('frame chiama notify("' + msg + '")', true); return 'ricevuto alle ' + new Date().toLocaleTimeString('it-IT'); } });
+  f1.expose({ notify: (msg) => { log('frame calls notify("' + msg + '")', true); return 'received at ' + new Date().toLocaleTimeString('en-GB'); } });
   f1.addEventListener('mf-resize', (e) => { $('hval').textContent = e.detail.height; });
-  f1.addEventListener('mf-ready', () => log('handshake completato', true));
-  f1.addEventListener('mf-message', (e) => log('evento "' + e.detail.name + '": ' + JSON.stringify(e.detail.data), true));
+  f1.addEventListener('mf-ready', () => log('handshake complete', true));
+  f1.addEventListener('mf-message', (e) => log('event "' + e.detail.name + '": ' + JSON.stringify(e.detail.data), true));
   f1.setAttribute('srcdoc', heroChild);
 
   $('ask').addEventListener('click', async () => {
     log('call("getInfo")');
-    try { log('risposta: ' + JSON.stringify(await f1.call('getInfo')), true); }
-    catch (err) { log('errore: ' + err.message, true); }
+    try { log('reply: ' + JSON.stringify(await f1.call('getInfo')), true); }
+    catch (err) { log('error: ' + err.message, true); }
   });
   $('theme').addEventListener('click', (e) => {
     const dark = f1.getAttribute('theme') !== 'dark';
     f1.setAttribute('theme', dark ? 'dark' : 'light');
-    e.currentTarget.textContent = 'Tema: ' + (dark ? 'scuro' : 'chiaro');
-    log('tema → ' + (dark ? 'dark' : 'light'));
+    e.currentTarget.textContent = 'Theme: ' + (dark ? 'dark' : 'light');
+    log('theme → ' + (dark ? 'dark' : 'light'));
   });
 
   f2.setAttribute('srcdoc', silentChild);
   f3.setAttribute('srcdoc', lazyChild);
 
   const rows = [
-    ['Altezza', 'Fissa: barre di scorrimento o spazi vuoti', 'Si adatta al contenuto, anche tra origini diverse'],
-    ['Comunicazione', 'postMessage a mano, senza risposte', 'call() con Promise in entrambe le direzioni, eventi, timeout'],
-    ['Errori e blocchi', 'Riquadro bianco, nessun segnale', 'Handshake, timeout, schermata con Riprova e Apri'],
-    ['Caricamento', 'loading="lazy" senza stato visibile', 'Lazy con scheletro e attributo state per il CSS'],
-    ['Sicurezza', 'sandbox da scrivere a mano', 'Preset strict / standard / trusted e filtro origine'],
-    ['Tema', 'Il contenuto non sa nulla della pagina', 'Tema chiaro/scuro sincronizzato nel figlio']
+    ['Height', 'Fixed: scrollbars or empty space', 'Follows the content, even cross-origin'],
+    ['Communication', 'Raw postMessage, no replies', 'call() with Promises both ways, events, timeouts'],
+    ['Errors and blocks', 'Blank box, no signal', 'Handshake, timeout, fallback with Retry and Open'],
+    ['Loading', 'loading="lazy" with no visible state', 'Lazy with a skeleton and a state attribute for CSS'],
+    ['Security', 'Write sandbox by hand', 'strict / standard / trusted presets and origin filtering'],
+    ['Theme', 'Content knows nothing about the page', 'Light/dark theme synced into the child']
   ];
   $('cmp').innerHTML = rows.map((r) => `<tr><td>${esc(r[0])}</td><td class="no">${esc(r[1])}</td><td class="si">${esc(r[2])}</td></tr>`).join('');
 
-  $('c1').textContent = `<!-- Pagina genitore -->
+  $('c1').textContent = `<!-- Parent page -->
 <script src="matframe.js"></` + `script>
 
-<mat-frame id="w" src="https://widget.esempio.it"
+<mat-frame id="w" src="https://widget.example.com"
   auto-height lazy handshake
-  sandbox="standard" origin="https://widget.esempio.it"
+  sandbox="standard" origin="https://widget.example.com"
   theme="dark" timeout="8000"></mat-frame>
 
 <script>
   const w = document.getElementById('w');
-  w.expose({ salva: (dati) => api.salva(dati) });
+  w.expose({ save: (data) => api.save(data) });
   w.addEventListener('mf-ready', async () => {
     const info = await w.call('getInfo');
     console.log(info);
   });
 </` + `script>`;
-  $('c2').textContent = `<!-- Pagina incorporata (figlio) -->
+  $('c2').textContent = `<!-- Embedded page (child) -->
 <script src="matframe.js"></` + `script>
 <script>
   MatFrame.child
-    .expose({ getInfo: () => ({ utenti: 42 }) })
-    .onTheme((t) => console.log('tema', t))
-    .init({ parentOrigin: 'https://tuosito.it' });
+    .expose({ getInfo: () => ({ users: 42 }) })
+    .onTheme((t) => console.log('theme', t))
+    .init({ parentOrigin: 'https://your-site.com' });
 
-  // chiamare il genitore
-  MatFrame.child.call('salva', { nome: 'Dima' });
+  // call the parent
+  MatFrame.child.call('save', { name: 'Dima' });
 </` + `script>`;
 
   document.querySelectorAll('.copy').forEach((b) => b.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText($(b.dataset.for).textContent); b.textContent = 'Copiato'; }
-    catch (e) { b.textContent = 'Seleziona e copia'; }
-    setTimeout(() => { b.textContent = 'Copia'; }, 1600);
+    try { await navigator.clipboard.writeText($(b.dataset.for).textContent); b.textContent = 'Copied'; }
+    catch (e) { b.textContent = 'Select and copy'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 1600);
   }));
 }
 </script>
