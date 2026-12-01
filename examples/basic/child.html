@@ -34,7 +34,7 @@
 
     MatFrame.child
       .expose({ getInfo: () => ({ items: list.children.length, time: new Date().toISOString() }) })
-      .init(); // in production: .init({ parentOrigin: 'https://your-site.com' })
+      .init(); // in production: .init({ parentOrigins: ['https://your-site.com'] })
   </script>
 </body>
 </html>

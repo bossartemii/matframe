@@ -1,7 +1,7 @@
 {
   "name": "matframe",
-  "version": "0.1.0",
-  "description": "A better <iframe>: auto-height, Promise-based messaging, lazy loading, fallback and theme sync. Zero dependencies.",
+  "version": "0.1.1",
+  "description": "An <iframe> wrapper for embeds you control: auto-height, cancellable Promise messaging, origin allowlists, lazy loading, fallback and theme sync. Zero dependencies.",
   "main": "matframe.js",
   "browser": "matframe.js",
   "unpkg": "matframe.js",

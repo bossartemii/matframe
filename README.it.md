@@ -1,13 +1,13 @@
 # MatFrame
 
-**Un `<iframe>` migliore.** Un solo tag, `<mat-frame>`, che si adatta all'altezza del contenuto, comunica con la pagina tramite Promise e non si rompe mai in silenzio.
+**Un wrapper di `<iframe>` per i contenuti incorporati che controlli.** Un solo tag, `<mat-frame>`, che si adatta all'altezza del contenuto, comunica con la pagina tramite Promise annullabili e non si rompe mai in silenzio.
 
-Zero dipendenze · circa 4 KB compresso · web component standard, funziona con qualsiasi framework (o senza).
+Zero dipendenze · circa 6 KB compresso · web component standard, funziona con qualsiasi framework (o senza).
 
 🇬🇧 [English](README.md) · ▶️ [Demo dal vivo](https://bossartemii.github.io/matframe/)
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/bossartemii/matframe@0.1.0/matframe.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/bossartemii/matframe@0.1.1/matframe.js"></script>
 
 <mat-frame src="https://widget.esempio.it" auto-height lazy handshake></mat-frame>
 ```
@@ -15,10 +15,10 @@ Zero dipendenze · circa 4 KB compresso · web component standard, funziona con 
 ## Cosa fa
 
 - **Altezza automatica** — il riquadro segue il contenuto, anche se viene da un altro sito.
-- **Comunicazione con Promise** — `await frame.call('getInfo')` dalla pagina, `MatFrame.child.call(...)` dal riquadro.
-- **Niente schermate bianche** — se il contenuto non risponde compaiono un messaggio, *Riprova* e *Apri in nuova scheda*.
+- **Comunicazione con Promise** — `await frame.call('getInfo')` dalla pagina, `MatFrame.child.call(...)` dal riquadro. Si possono annullare con `AbortSignal`.
+- **Niente schermate bianche** — se il contenuto non risponde compaiono un messaggio, *Riprova* e *Apri in nuova scheda*, e distingue "troppo lento" da "caricato ma non risponde".
 - **Caricamento lazy** — parte quando entra nello schermo, con uno scheletro animato.
-- **Sicurezza semplice** — preset `strict` / `standard` / `trusted` e filtro sull'origine.
+- **Sicurezza semplice** — preset `strict` / `standard` / `trusted` e liste di origini consentite, anche per singola funzione.
 - **Tema sincronizzato** — chiaro/scuro passa dalla pagina al riquadro.
 
 ## Uso rapido
@@ -27,7 +27,7 @@ Zero dipendenze · circa 4 KB compresso · web component standard, funziona con 
 
 ```html
 <mat-frame id="w" src="https://widget.esempio.it" origin="https://widget.esempio.it"
-  auto-height lazy handshake sandbox="standard" theme="dark"></mat-frame>
+  auto-height lazy handshake sandbox="trusted" theme="dark"></mat-frame>
 <script>
   const w = document.getElementById('w');
   w.expose({ salva: (dati) => api.salva(dati) });
@@ -42,7 +42,7 @@ Zero dipendenze · circa 4 KB compresso · web component standard, funziona con 
 <script>
   MatFrame.child
     .expose({ getInfo: () => ({ utenti: 42 }) })
-    .init({ parentOrigin: 'https://tuosito.it' });
+    .init({ parentOrigins: ['https://tuosito.it'] });
 </script>
 ```
 
@@ -54,7 +54,7 @@ I testi predefiniti sono in inglese. Per l'italiano:
 Object.assign(MatFrame.strings, {
   retry: 'Riprova',
   open: 'Apri in nuova scheda ↗',
-  noReply: 'Il contenuto non ha risposto in tempo.',
+  noReply: 'Il contenuto si è caricato ma non ha risposto.',
   slow: 'Il caricamento sta impiegando troppo.'
 });
 ```
@@ -62,8 +62,9 @@ Object.assign(MatFrame.strings, {
 ## Limiti
 
 - Per l'altezza automatica e i messaggi tra siti diversi, la pagina incorporata deve includere `matframe.js` e chiamare `MatFrame.child.init()`. Nessun browser permette di misurare o controllare la pagina di un altro sito senza la sua collaborazione.
-- I siti che vietano di essere incorporati (`X-Frame-Options`, `frame-ancestors`) restano bloccati: MatFrame lo rileva con `handshake` e mostra il link per aprirli in una nuova scheda.
-- In produzione imposta sempre `origin` sul genitore e `parentOrigin` nel figlio.
+- I siti che vietano di essere incorporati (`X-Frame-Options`, `frame-ancestors`) restano bloccati. Il browser non dice perché: con `handshake` MatFrame distingue solo "non si è mai caricato" (`timeout`) da "caricato ma non risponde" (`no-handshake`), e mostra il link per aprirli in una nuova scheda.
+- In produzione imposta sempre `origin` sul genitore e `parentOrigins` nel figlio. Per usare `origin` serve `sandbox="trusted"`: senza `allow-same-origin` l'origine del figlio è `"null"`.
+- Per contenuti statici (una pagina di documentazione, un sito esterno da mostrare e basta) un normale `<iframe>` resta la scelta più semplice.
 
 Documentazione completa di attributi, API ed eventi nel [README in inglese](README.md).
 

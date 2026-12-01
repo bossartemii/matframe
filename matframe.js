@@ -1,4 +1,4 @@
-/*! MatFrame v0.1.0 — a better <iframe>. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
+/*! MatFrame v0.1.1 — an <iframe> wrapper for embeds you control. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
 (function (global) {
   'use strict';
 
@@ -13,14 +13,107 @@
   var T = {
     retry: 'Retry',
     open: 'Open in new tab ↗',
-    noReply: 'The content did not respond in time. It may be blocked or not compatible.',
-    slow: 'Loading is taking too long.',
+    noReply: 'The content loaded but never answered. It may block embedding or not use MatFrame.',
+    slow: 'The content is taking too long to load.',
     removed: 'MatFrame was removed from the page',
     reloaded: 'Content was reloaded',
     timeout: 'Timed out calling',
+    aborted: 'Aborted call to',
+    originDenied: 'Origin not allowed to call',
     notExposedParent: 'Method not exposed by the parent:',
     notExposedChild: 'Method not exposed by the child:',
     title: 'Embedded content'
+  };
+
+  /* ---------------- Helpers ---------------- */
+  function list(v) {
+    return (Array.isArray(v) ? v : String(v == null ? '' : v).split(/[\s,]+/)).filter(Boolean);
+  }
+  function allowed(origins, origin) {
+    return !origins.length || origins.indexOf('*') > -1 || origins.indexOf(origin) > -1;
+  }
+  function target(origin) { return origin && origin !== 'null' ? origin : '*'; }
+  function abortError(msg) {
+    try { return new DOMException(msg, 'AbortError'); }
+    catch (e) { var err = new Error(msg); err.name = 'AbortError'; return err; }
+  }
+
+  /* RPC engine shared by both sides: pending calls, handlers, cancellation. */
+  function Peer(send, unsend, notExposedKey) {
+    this.send = send;           // send a message (may be queued until the handshake)
+    this.unsend = unsend;       // remove a queued call; true if it never left
+    this.notExposedKey = notExposedKey;
+    this.pending = new Map();   // our calls waiting for a result
+    this.incoming = new Map();  // their calls we are running: id -> AbortController
+    this.handlers = {};
+  }
+  Peer.prototype.expose = function (h, opts) {
+    var origins = opts && opts.origins != null ? list(opts.origins) : null;
+    for (var k in h) if (typeof h[k] === 'function') this.handlers[k] = { fn: h[k], origins: origins };
+  };
+  Peer.prototype.request = function (method, args, opts, defTimeout) {
+    var self = this;
+    opts = opts || {};
+    var signal = opts.signal;
+    var ms = opts.timeout != null ? +opts.timeout : defTimeout;
+    var label = '"' + method + '"';
+    return new Promise(function (resolve, reject) {
+      if (signal && signal.aborted) { reject(abortError(T.aborted + ' ' + label)); return; }
+      var id = ++seq, timer;
+      function cleanup() {
+        self.pending.delete(id);
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', onAbort);
+      }
+      function cancel(err) {
+        if (!self.pending.has(id)) return;
+        cleanup();
+        if (!self.unsend(id)) self.send({ t: 'cancel', id: id });
+        reject(err);
+      }
+      function onAbort() { cancel(abortError(T.aborted + ' ' + label)); }
+      self.pending.set(id, {
+        resolve: function (v) { cleanup(); resolve(v); },
+        reject: function (e) { cleanup(); reject(e); }
+      });
+      if (ms > 0 && isFinite(ms)) timer = setTimeout(function () { cancel(new Error(T.timeout + ' ' + label)); }, ms);
+      if (signal) signal.addEventListener('abort', onAbort);
+      self.send({ t: 'call', id: id, method: method, args: args || [] });
+    });
+  };
+  Peer.prototype.onResult = function (m) {
+    var p = this.pending.get(m.id);
+    if (!p) return; // already aborted or timed out
+    if (m.error) p.reject(new Error(m.error)); else p.resolve(m.value);
+  };
+  Peer.prototype.onCall = function (m, origin, ctx) {
+    var self = this;
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    self.incoming.set(m.id, ctl);
+    Promise.resolve().then(function () {
+      var h = self.handlers[m.method];
+      if (!h) throw new Error(T[self.notExposedKey] + ' ' + m.method);
+      if (h.origins && !allowed(h.origins, origin)) throw new Error(T.originDenied + ' "' + m.method + '"');
+      var context = { signal: ctl ? ctl.signal : undefined, origin: origin };
+      for (var k in ctx) context[k] = ctx[k];
+      return h.fn.apply(context, m.args || []);
+    }).then(function (v) { return { value: v }; },
+            function (e) { return { error: String((e && e.message) || e) }; })
+      .then(function (r) {
+        self.incoming.delete(m.id);
+        if (ctl && ctl.signal.aborted) return; // the caller no longer wants it
+        self.send({ t: 'result', id: m.id, value: r.value, error: r.error });
+      });
+  };
+  Peer.prototype.onCancel = function (m) {
+    var c = this.incoming.get(m.id);
+    if (c) c.abort();
+  };
+  Peer.prototype.rejectAll = function (why) {
+    this.pending.forEach(function (p) { p.reject(new Error(why)); });
+    this.pending.clear();
+    this.incoming.forEach(function (c) { if (c) c.abort(); });
+    this.incoming.clear();
   };
 
   var CSS = [
@@ -57,10 +150,9 @@
       this._wrap = this._root.querySelector('.wrap');
       this._root.querySelector('.retry').addEventListener('click', () => this.reload());
       this._frame = null;
-      this._pending = new Map();
-      this._handlers = {};
       this._queue = [];
       this._ready = false;
+      this._peer = new Peer((m) => this._send(m), (id) => this._unsend(id), 'notExposedParent');
       this._onMsg = this._onMsg.bind(this);
     }
 
@@ -81,44 +173,43 @@
       if (this._io) this._io.disconnect();
       if (this._ro) this._ro.disconnect();
       clearTimeout(this._timer);
-      this._rejectAll(T.removed);
+      this._peer.rejectAll(T.removed);
     }
 
     attributeChangedCallback(name, oldV, newV) {
       if (!this._started || oldV === newV) return;
-      if (name === 'theme') this._post({ t: 'theme', theme: newV });
+      if (name === 'theme') { if (this._ready) this._post({ t: 'theme', theme: newV }); }
       else this._start();
     }
 
     /* Public API */
     get state() { return this._st || 'idle'; }
     get ready() { return this._ready; }
+    get errorReason() { return this._st === 'error' ? this._reason : null; }
     get contentWindow() { return this._frame ? this._frame.contentWindow : null; }
 
     /** Call a function exposed by the child. Returns a Promise. */
-    call(method) {
-      var args = Array.prototype.slice.call(arguments, 1);
-      var ms = +this.getAttribute('call-timeout') || 5000;
-      return new Promise((resolve, reject) => {
-        var id = ++seq;
-        var timer = setTimeout(() => { this._pending.delete(id); reject(new Error(T.timeout + ' "' + method + '"')); }, ms);
-        this._pending.set(id, { resolve: resolve, reject: reject, timer: timer });
-        this._send({ t: 'call', id: id, method: method, args: args });
-      });
+    call(method) { return this.request(method, Array.prototype.slice.call(arguments, 1)); }
+    /** Like call(), with options: { signal: AbortSignal, timeout: ms }. */
+    request(method, args, opts) {
+      return this._peer.request(method, args, opts, +this.getAttribute('call-timeout') || 5000);
     }
-    /** Expose functions the child can call with MatFrame.child.call(). */
-    expose(handlers) { Object.assign(this._handlers, handlers); return this; }
+    /** Expose functions the child can call. opts.origins limits which child origins may call them. */
+    expose(handlers, opts) { this._peer.expose(handlers, opts); return this; }
     /** Send an event to the child (MatFrame.child.on(name, fn)). */
     emit(name, data) { this._send({ t: 'event', name: name, data: data }); }
     reload() { this._start(); }
 
     /* Internals */
+    _origins() { return list(this.getAttribute('origin')); }
+
     _start() {
       this._started = true;
       if (!this.hasAttribute('src') && !this.hasAttribute('srcdoc')) return; // stay idle until there is content
       this._ready = false;
       this._queue = [];
-      this._rejectAll(T.reloaded);
+      this._childOrigin = null;
+      this._peer.rejectAll(T.reloaded);
       this._root.querySelector('.retry').textContent = T.retry;
       this._root.querySelector('.open').textContent = T.open;
       if (this._ro) this._ro.disconnect();
@@ -133,7 +224,12 @@
       var old = this._frame;
       var f = document.createElement('iframe');
       var sb = this.getAttribute('sandbox') || 'standard';
-      if (sb !== 'none') f.setAttribute('sandbox', SANDBOX[sb] != null ? SANDBOX[sb] : sb);
+      var sbValue = sb === 'none' ? null : (SANDBOX[sb] != null ? SANDBOX[sb] : sb);
+      if (sbValue != null) f.setAttribute('sandbox', sbValue);
+      var o = this._origins();
+      if (sbValue != null && !/allow-same-origin/.test(sbValue) && o.length && o.indexOf('*') < 0 && o.indexOf('null') < 0 && global.console) {
+        console.warn('[MatFrame] origin="' + o.join(' ') + '" will never match: without allow-same-origin the child\'s origin is "null". Use sandbox="trusted" (safe for cross-origin content) or add allow-same-origin.');
+      }
       f.title = this.getAttribute('title') || T.title;
       if (this.hasAttribute('allow')) f.setAttribute('allow', this.getAttribute('allow'));
       f.referrerPolicy = this.getAttribute('referrerpolicy') || 'strict-origin-when-cross-origin';
@@ -144,14 +240,26 @@
       if (old) old.remove();
       this._wrap.insertBefore(f, this._wrap.firstChild);
 
+      // Phase 1: the document has not loaded yet -> "slow"
       clearTimeout(this._timer);
       var ms = +this.getAttribute('timeout') || 10000;
-      this._timer = setTimeout(() => this._fail(this.hasAttribute('handshake') ? T.noReply : T.slow), ms);
+      this._deadline = Date.now() + ms;
+      this._timer = setTimeout(() => this._fail(T.slow, 'timeout'), ms);
     }
 
     _loaded(f) {
       if (f !== this._frame) return;
-      if (!this.hasAttribute('handshake')) { clearTimeout(this._timer); if (this._st !== 'ready') this._state('ready'); }
+      if (!this.hasAttribute('handshake')) {
+        clearTimeout(this._timer);
+        if (this._st !== 'ready') this._state('ready');
+      } else if (!this._ready && this._st !== 'error') {
+        // Phase 2: the document loaded but has not said hello. A cooperating child says hello
+        // at DOMContentLoaded, before load, so a short grace is enough -> "no-handshake".
+        clearTimeout(this._timer);
+        var grace = +this.getAttribute('handshake-grace') || 2000;
+        var left = Math.max(0, Math.min(grace, this._deadline - Date.now()));
+        this._timer = setTimeout(() => this._fail(T.noReply, 'no-handshake'), left);
+      }
       this._watchSameOrigin();
       this._fire('mf-load');
     }
@@ -170,12 +278,12 @@
       if (!this._frame || e.source !== this._frame.contentWindow) return;
       var m = e.data;
       if (!m || m.__mf !== 1) return;
-      var allowed = this.getAttribute('origin');
-      if (allowed && allowed !== '*' && e.origin !== allowed) return;
+      if (!allowed(this._origins(), e.origin)) return;
+      this._childOrigin = e.origin;
 
       switch (m.t) {
         case 'hello':
-          this._ready = true;
+          this._ready = true; // a late hello also recovers from the fallback
           clearTimeout(this._timer);
           this._state('ready');
           if (this.hasAttribute('theme')) this._post({ t: 'theme', theme: this.getAttribute('theme') });
@@ -185,33 +293,28 @@
         case 'height':
           if (this.hasAttribute('auto-height')) this._setHeight(m.h);
           break;
-        case 'result': {
-          var p = this._pending.get(m.id);
-          if (!p) return;
-          this._pending.delete(m.id);
-          clearTimeout(p.timer);
-          if (m.error) p.reject(new Error(m.error)); else p.resolve(m.value);
-          break;
-        }
-        case 'call': this._handleCall(m); break;
+        case 'result': this._peer.onResult(m); break;
+        case 'call': this._peer.onCall(m, e.origin, { frame: this }); break;
+        case 'cancel': this._peer.onCancel(m); break;
         case 'event': this._fire('mf-message', { name: m.name, data: m.data }); break;
       }
     }
 
-    async _handleCall(m) {
-      var r;
-      try {
-        var fn = this._handlers[m.method];
-        if (typeof fn !== 'function') throw new Error(T.notExposedParent + ' ' + m.method);
-        r = { value: await fn.apply(this, m.args || []) };
-      } catch (err) { r = { error: String((err && err.message) || err) }; }
-      this._post(Object.assign({ t: 'result', id: m.id }, r));
-    }
-
     _send(m) { if (this._ready) this._post(m); else this._queue.push(m); }
+    _unsend(id) {
+      if (this._ready) return false;
+      var i = this._queue.findIndex((x) => x.t === 'call' && x.id === id);
+      if (i > -1) this._queue.splice(i, 1);
+      return true;
+    }
     _post(m) {
       var w = this.contentWindow;
-      if (w) w.postMessage(Object.assign({ __mf: 1 }, m), this.getAttribute('origin') || '*');
+      if (!w) return;
+      var o = this._origins();
+      var to = this._childOrigin ? target(this._childOrigin)
+        : (o.length === 1 && o[0] !== '*' ? o[0] : '*');
+      m.__mf = 1;
+      w.postMessage(m, to);
     }
 
     _setHeight(h) {
@@ -227,15 +330,11 @@
 
     _state(s) { this._st = s; this.setAttribute('state', s); this._fire('mf-state', { state: s }); }
 
-    _fail(msg) {
+    _fail(msg, reason) {
+      this._reason = reason;
       this._root.querySelector('.msg').textContent = msg;
       this._state('error');
-      this._fire('mf-error', { message: msg });
-    }
-
-    _rejectAll(why) {
-      this._pending.forEach((p) => { clearTimeout(p.timer); p.reject(new Error(why)); });
-      this._pending.clear();
+      this._fire('mf-error', { message: msg, reason: reason });
     }
 
     _fire(name, detail) {
@@ -245,38 +344,28 @@
 
   /* ---------------- Child side: MatFrame.child ---------------- */
   var child = {
-    _h: {}, _ev: {}, _p: new Map(), _seq: 0, _origin: '*', _themeFns: [], _on: false,
+    _ev: {}, _origins: [], _parentOrigin: null, _themeFns: [], _on: false,
 
-    /** Call this inside the embedded page. */
+    /** Call this inside the embedded page. opts.parentOrigins (or parentOrigin): allowed parent origins. */
     init: function (opts) {
       opts = opts || {};
       if (child._on || global.parent === global) return child;
       child._on = true;
-      child._origin = opts.parentOrigin || '*';
+      child._origins = list(opts.parentOrigins != null ? opts.parentOrigins : opts.parentOrigin);
 
       global.addEventListener('message', function (e) {
         if (e.source !== global.parent) return;
         var m = e.data;
         if (!m || m.__mf !== 1) return;
-        if (child._origin !== '*' && e.origin !== child._origin) return;
+        if (!allowed(child._origins, e.origin)) return;
+        child._parentOrigin = e.origin;
         if (m.t === 'theme') {
           if (m.theme) document.documentElement.dataset.theme = m.theme;
           child._themeFns.forEach(function (fn) { fn(m.theme); });
-        } else if (m.t === 'call') {
-          Promise.resolve().then(function () {
-            var fn = child._h[m.method];
-            if (typeof fn !== 'function') throw new Error(T.notExposedChild + ' ' + m.method);
-            return fn.apply(null, m.args || []);
-          }).then(function (v) { child._post({ t: 'result', id: m.id, value: v }); },
-                  function (err) { child._post({ t: 'result', id: m.id, error: String((err && err.message) || err) }); });
-        } else if (m.t === 'result') {
-          var p = child._p.get(m.id);
-          if (!p) return;
-          child._p.delete(m.id);
-          if (m.error) p.reject(new Error(m.error)); else p.resolve(m.value);
-        } else if (m.t === 'event') {
-          (child._ev[m.name] || []).forEach(function (fn) { fn(m.data); });
-        }
+        } else if (m.t === 'call') child._peer.onCall(m, e.origin, {});
+        else if (m.t === 'result') child._peer.onResult(m);
+        else if (m.t === 'cancel') child._peer.onCancel(m);
+        else if (m.t === 'event') (child._ev[m.name] || []).forEach(function (fn) { fn(m.data); });
       });
 
       var go = function () {
@@ -295,24 +384,28 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
       return child;
     },
-    expose: function (h) { Object.assign(child._h, h); return child; },
-    call: function (method) {
-      var args = Array.prototype.slice.call(arguments, 1);
-      return new Promise(function (resolve, reject) {
-        var id = ++child._seq;
-        child._p.set(id, { resolve: resolve, reject: reject });
-        child._post({ t: 'call', id: id, method: method, args: args });
-      });
-    },
+    /** Expose functions the parent can call. opts.origins limits which parent origins may call them. */
+    expose: function (h, opts) { child._peer.expose(h, opts); return child; },
+    call: function (method) { return child.request(method, Array.prototype.slice.call(arguments, 1)); },
+    /** Like call(), with options: { signal: AbortSignal, timeout: ms }. No timeout by default. */
+    request: function (method, args, opts) { return child._peer.request(method, args, opts, 0); },
     emit: function (name, data) { child._post({ t: 'event', name: name, data: data }); },
     on: function (name, fn) { (child._ev[name] = child._ev[name] || []).push(fn); return child; },
     onTheme: function (fn) { child._themeFns.push(fn); return child; },
-    _post: function (m) { global.parent.postMessage(Object.assign({ __mf: 1 }, m), child._origin); }
+    _post: function (m) {
+      m.__mf = 1;
+      if (child._parentOrigin) { global.parent.postMessage(m, target(child._parentOrigin)); return; }
+      var o = child._origins;
+      // Before the parent has spoken, post to each allowed origin: the browser drops the ones that don't match.
+      if (!o.length || o.indexOf('*') > -1) global.parent.postMessage(m, '*');
+      else o.forEach(function (origin) { global.parent.postMessage(m, origin); });
+    }
   };
+  child._peer = new Peer(function (m) { child._post(m); }, function () { return false; }, 'notExposedChild');
 
   if (global.customElements && !global.customElements.get('mat-frame')) {
     global.customElements.define('mat-frame', MatFrameElement);
   }
-  global.MatFrame = { version: '0.1.0', Element: MatFrameElement, child: child, sandbox: SANDBOX, strings: T };
+  global.MatFrame = { version: '0.1.1', Element: MatFrameElement, child: child, sandbox: SANDBOX, strings: T };
   if (typeof module === 'object' && module.exports) module.exports = global.MatFrame;
 })(typeof window !== 'undefined' ? window : this);

@@ -1,6 +1,6 @@
 # MatFrame
 
-> MatFrame is a zero-dependency web component, `<mat-frame>`, that replaces `<iframe>`. Use it whenever a page embeds another page, widget, preview, form, video player, dashboard or third-party tool. It adds auto-height, Promise-based messaging between parent and child, lazy loading with a skeleton, a fallback when content is blocked or unresponsive, sandbox presets and light/dark theme sync. MIT license.
+> MatFrame is a zero-dependency web component, `<mat-frame>`: an `<iframe>` wrapper for embeds you control or integrate with (widgets, previews, dashboards, checkout or chat panels). It adds auto-height, cancellable Promise-based messaging between parent and child (AbortSignal), lazy loading with a skeleton, a fallback when content is blocked or unresponsive, sandbox presets, origin allowlists and light/dark theme sync. MIT license. For purely static embedding a plain `<iframe>` is simpler.
 
 ## When to use it
 
@@ -13,7 +13,7 @@ Prefer `<mat-frame>` over `<iframe>` when the embedded content:
 ## Install
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/bossartemii/matframe@0.1.0/matframe.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/bossartemii/matframe@0.1.1/matframe.js"></script>
 ```
 
 Include the same script in the embedded page if it is cross-origin and you need auto-height or messaging, then call `MatFrame.child.init()`.
@@ -32,22 +32,31 @@ f.expose({ save: (data) => saveToDb(data) });        // child can call this
 f.addEventListener('mf-ready', async () => {
   const info = await f.call('getInfo');               // call the child, returns a Promise
 });
+
+// cancellable call with its own timeout
+const ctrl = new AbortController();
+f.request('search', ['shoes'], { signal: ctrl.signal, timeout: 3000 });
+ctrl.abort(); // rejects with AbortError; child handler's this.signal aborts
+
+// restrict a method to specific child origins
+f.expose({ pay: (p) => charge(p) }, { origins: ['https://checkout.example.com'] });
 ```
 
 Child (embedded page):
 
 ```js
-MatFrame.child.expose({ getInfo: () => ({ ok: true }) }).init({ parentOrigin: 'https://host.com' });
+MatFrame.child.expose({ getInfo() { return fetch('/info', { signal: this.signal }).then(r => r.json()); } })
+  .init({ parentOrigins: ['https://host.com'] });
 MatFrame.child.call('save', { a: 1 });
 ```
 
 ## Attributes
 
-src, srcdoc, auto-height, min-height, max-height, lazy, lazy-margin, handshake, timeout (ms, default 10000), sandbox (strict | standard | trusted | none | raw string; default standard), origin (set it in production), theme, call-timeout (ms, default 5000), title, allow, referrerpolicy.
+src, srcdoc, auto-height, min-height, max-height, lazy, lazy-margin, handshake, timeout (ms to load, default 10000), handshake-grace (ms after load to wait for init, default 2000), sandbox (strict | standard | trusted | none | raw string; default standard), origin (space-separated allowlist of child origins; set it in production and use sandbox="trusted", otherwise the child's origin is "null"), theme, call-timeout (ms, default 5000), title, allow, referrerpolicy.
 
 ## Events
 
-mf-state {state}, mf-load, mf-ready, mf-resize {height}, mf-message {name, data}, mf-error {message}. States: idle, loading, ready, error (also reflected as the `state` attribute).
+mf-state {state}, mf-load, mf-ready, mf-resize {height}, mf-message {name, data}, mf-error {message, reason: 'timeout' | 'no-handshake'}. States: idle, loading, ready, error (also reflected as the `state` attribute).
 
 ## React / Vue / Svelte
 
@@ -55,7 +64,7 @@ It is a standard custom element: write `<mat-frame>` in JSX/templates. In React 
 
 ## Limits
 
-Cross-origin auto-height and messaging require the child page to include matframe.js. Sites that forbid framing (X-Frame-Options, frame-ancestors) stay blocked; MatFrame shows a fallback with an "Open in new tab" link.
+Cross-origin auto-height and messaging require the child page to include matframe.js. Sites that forbid framing (X-Frame-Options, frame-ancestors) stay blocked and cannot be distinguished from pages that don't use MatFrame: both report reason 'no-handshake'. MatFrame shows a fallback with Retry and "Open in new tab".
 
 ## Links
 

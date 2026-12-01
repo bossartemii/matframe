@@ -1,20 +1,46 @@
-// Type definitions for MatFrame 0.1
+// Type definitions for MatFrame 0.1.1
 export type MatFrameState = 'idle' | 'loading' | 'ready' | 'error';
+export type MatFrameErrorReason = 'timeout' | 'no-handshake';
+
+export interface RequestOptions {
+  /** Abort the call: the promise rejects with an AbortError and the other side's handler sees this.signal abort. */
+  signal?: AbortSignal;
+  /** Milliseconds before rejecting. 0 = no timeout. */
+  timeout?: number;
+}
+
+export interface ExposeOptions {
+  /** Only these caller origins may call the exposed functions. */
+  origins?: string[] | string;
+}
+
+/** `this` inside an exposed handler. */
+export interface HandlerContext {
+  signal: AbortSignal;
+  origin: string;
+  /** Parent side only: the <mat-frame> element. */
+  frame?: MatFrameElement;
+}
+
+export type Handler = (this: HandlerContext, ...args: any[]) => unknown;
 
 export interface MatFrameElement extends HTMLElement {
   readonly state: MatFrameState;
   readonly ready: boolean;
+  readonly errorReason: MatFrameErrorReason | null;
   readonly contentWindow: Window | null;
   call<T = unknown>(method: string, ...args: unknown[]): Promise<T>;
-  expose(handlers: Record<string, (...args: any[]) => unknown>): this;
+  request<T = unknown>(method: string, args?: unknown[], opts?: RequestOptions): Promise<T>;
+  expose(handlers: Record<string, Handler>, opts?: ExposeOptions): this;
   emit(name: string, data?: unknown): void;
   reload(): void;
 }
 
 export interface MatFrameChild {
-  init(opts?: { parentOrigin?: string }): MatFrameChild;
-  expose(handlers: Record<string, (...args: any[]) => unknown>): MatFrameChild;
+  init(opts?: { parentOrigins?: string[] | string; parentOrigin?: string }): MatFrameChild;
+  expose(handlers: Record<string, Handler>, opts?: ExposeOptions): MatFrameChild;
   call<T = unknown>(method: string, ...args: unknown[]): Promise<T>;
+  request<T = unknown>(method: string, args?: unknown[], opts?: RequestOptions): Promise<T>;
   emit(name: string, data?: unknown): void;
   on(name: string, fn: (data: unknown) => void): MatFrameChild;
   onTheme(fn: (theme: string | null) => void): MatFrameChild;
@@ -38,7 +64,7 @@ declare global {
     'mf-ready': CustomEvent<{}>;
     'mf-resize': CustomEvent<{ height: number }>;
     'mf-message': CustomEvent<{ name: string; data: unknown }>;
-    'mf-error': CustomEvent<{ message: string }>;
+    'mf-error': CustomEvent<{ message: string; reason: MatFrameErrorReason }>;
   }
 }
 
