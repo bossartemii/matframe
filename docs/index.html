@@ -63,7 +63,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<script id="mflib">/*! MatFrame v0.1.1 — an <iframe> wrapper for embeds you control. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
+<script id="mflib">/*! MatFrame v0.1.2 — an <iframe> wrapper for embeds you control. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
 (function (global) {
   'use strict';
 
@@ -471,7 +471,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
   if (global.customElements && !global.customElements.get('mat-frame')) {
     global.customElements.define('mat-frame', MatFrameElement);
   }
-  global.MatFrame = { version: '0.1.1', Element: MatFrameElement, child: child, sandbox: SANDBOX, strings: T };
+  global.MatFrame = { version: '0.1.2', Element: MatFrameElement, child: child, sandbox: SANDBOX, strings: T };
   if (typeof module === 'object' && module.exports) module.exports = global.MatFrame;
 })(typeof window !== 'undefined' ? window : this);
 </script>

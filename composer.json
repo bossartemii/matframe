@@ -1,0 +1,10 @@
+{
+    "name": "bossartemii/matframe",
+    "description": "PHP helpers for MatFrame, an <iframe> wrapper web component: auto-height, Promise messaging, fallback.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["iframe", "web-component", "embed", "postmessage", "auto-height"],
+    "homepage": "https://github.com/bossartemii/matframe",
+    "require": { "php": ">=7.4" },
+    "autoload": { "psr-4": { "MatFrame\\": "php/src/" } }
+}

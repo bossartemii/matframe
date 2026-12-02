@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2 — 2026-12-02
+
+- **React:** `import { MatFrame } from 'matframe/react'`, with props, `on*` event callbacks, `handlers`, a ref to the element, SSR and `'use client'` support.
+- **Vue 3:** `import { MatFrame, MatFramePlugin } from 'matframe/vue'`, with props, events and a template ref API.
+- **Angular:** documented setup and a complete standalone component example.
+- **PHP:** `composer require bossartemii/matframe`, `MatFrame::script()`, `MatFrame::tag()`, `MatFrame::inline()`, `MatFrame::child()` with full escaping.
+- `package.json` `exports` map with types for every entry point.
+
 ## 0.1.1 — 2026-12-01
 
 Changes suggested by the r/javascript community. Thanks!

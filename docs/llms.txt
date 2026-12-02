@@ -68,9 +68,13 @@ src, srcdoc, auto-height, min-height, max-height, lazy, lazy-margin, handshake, 
 
 mf-state {state}, mf-load, mf-ready, mf-resize {height}, mf-message {name, data}, mf-error {message, reason: 'timeout' | 'no-handshake'}. States: idle, loading, ready, error (also reflected as the `state` attribute).
 
-## React / Vue / Svelte
+## Frameworks
 
-It is a standard custom element: write `<mat-frame>` in JSX/templates. In React use `ref` + `addEventListener` for `mf-*` events. In TypeScript JSX, declare `'mat-frame'` in `JSX.IntrinsicElements`.
+- React: `import { MatFrame } from 'matframe/react'` → `<MatFrame src={url} autoHeight lazy handshake handlers={memoizedHandlers} onReady={...} onResize={({height}) => ...} onError={({reason}) => ...} ref={ref} />`. ref.current is the element (call/request/emit/reload). SSR-safe, 'use client' included.
+- Vue 3: `import { MatFrame } from 'matframe/vue'` → `<MatFrame :src="url" auto-height :handlers="h" @ready @resize @message @error ref="frame" />`; frame.value.call(...). Plugin: app.use(MatFramePlugin).
+- Angular: `import 'matframe'` in main.ts, `schemas: [CUSTOM_ELEMENTS_SCHEMA]`, bind with `[attr.src]` (attributes, not properties), events `(mf-ready)`, `(mf-resize)`, `(mf-error)`; ViewChild ElementRef<MatFrameElement>.
+- PHP: `composer require bossartemii/matframe`; `MatFrame\MatFrame::script()`, `::tag($url, ['auto-height' => true, 'theme' => 'dark'])`, `::child(['https://host.com'])` in the embedded page. Values are escaped.
+- Svelte, Solid, Astro, plain HTML: use `<mat-frame>` directly.
 
 ## Limits
 

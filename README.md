@@ -2,7 +2,7 @@
 
 **An `<iframe>` wrapper for embeds you control.** One tag, `<mat-frame>`, that sizes itself to its content, talks to the page with cancellable Promises, and never fails silently.
 
-[![npm](https://img.shields.io/npm/v/matframe)](https://www.npmjs.com/package/matframe) · Zero dependencies · ~6 KB gzipped · plain web component, works with any framework (or none).
+[![npm](https://img.shields.io/npm/v/matframe)](https://www.npmjs.com/package/matframe) · Zero dependencies · ~6 KB gzipped · works with React, Vue, Angular, PHP, Svelte or plain HTML.
 
 🇮🇹 [Leggi in italiano](README.it.md) · ▶️ [Live demo](https://bossartemii.github.io/matframe/)
 
@@ -93,6 +93,104 @@ The same file is used on both sides: the parent page (which shows `<mat-frame>`)
 ```
 
 A complete runnable example is in [`examples/basic`](examples/basic).
+
+## Frameworks
+
+MatFrame is a standard custom element, so it works anywhere HTML works. For the most common stacks there are ready-made wrappers.
+
+### React
+
+```jsx
+import { MatFrame } from 'matframe/react';
+import { useMemo, useRef } from 'react';
+
+export function Widget() {
+  const frame = useRef(null);
+  const handlers = useMemo(() => ({ save: (data) => api.save(data) }), []);
+
+  return (
+    <MatFrame
+      ref={frame}
+      src="https://widget.example.com"
+      autoHeight
+      lazy
+      handshake
+      theme="dark"
+      handlers={handlers}
+      onReady={async () => console.log(await frame.current.call('getInfo'))}
+      onResize={({ height }) => console.log(height)}
+      onError={({ reason }) => console.warn(reason)}
+    />
+  );
+}
+```
+
+Works with React 17, 18 and 19 and with server-side rendering (it ships with `'use client'` for the Next.js App Router). `ref.current` is the `<mat-frame>` element, so `call`, `request`, `emit` and `reload` are all available. Memoize `handlers` with `useMemo`.
+
+### Vue 3
+
+```vue
+<script setup>
+import { ref } from 'vue';
+import { MatFrame } from 'matframe/vue';
+
+const frame = ref();
+const handlers = { save: (data) => api.save(data) };
+async function onReady() { console.log(await frame.value.call('getInfo')); }
+</script>
+
+<template>
+  <MatFrame ref="frame" src="https://widget.example.com" auto-height lazy handshake theme="dark"
+    :handlers="handlers" @ready="onReady" @resize="({ height }) => console.log(height)" />
+</template>
+```
+
+Events: `@state`, `@load`, `@ready`, `@resize`, `@message`, `@error`. To register it globally: `app.use(MatFramePlugin)`.
+
+If you prefer the raw `<mat-frame>` tag in Vue templates, tell Vue it's a custom element: `compilerOptions: { isCustomElement: (tag) => tag === 'mat-frame' }` in your Vite Vue plugin options.
+
+### Angular
+
+```ts
+// main.ts
+import 'matframe';
+```
+
+```ts
+@Component({
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `<mat-frame #frame [attr.src]="url" auto-height handshake (mf-ready)="onReady()"></mat-frame>`
+})
+export class WidgetComponent {
+  @ViewChild('frame', { static: true }) frame!: ElementRef<MatFrameElement>;
+  async onReady() { console.log(await this.frame.nativeElement.call('getInfo')); }
+}
+```
+
+Bind with `[attr.src]`, `[attr.theme]` and so on: MatFrame reads attributes, not properties. Events use their DOM names: `(mf-ready)`, `(mf-resize)`, `(mf-error)`. A complete example is in [`integrations/angular`](integrations/angular/mat-frame-example.component.ts).
+
+### PHP
+
+```bash
+composer require bossartemii/matframe
+```
+
+```php
+use MatFrame\MatFrame;
+
+echo MatFrame::script();
+echo MatFrame::tag('https://widget.example.com', ['auto-height' => true, 'lazy' => true, 'theme' => 'dark']);
+
+// In the embedded page:
+echo MatFrame::child(['https://your-site.com']);
+```
+
+Every value is escaped. `true` prints a bare attribute, `false` and `null` leave it out, arrays (like `origin`) are joined with spaces. Works with Laravel, Symfony, WordPress or plain PHP 7.4+.
+
+### Svelte, Solid, Astro, plain HTML
+
+Use the tag directly after `import 'matframe'` (or the CDN script): these frameworks pass attributes and DOM events to custom elements natively.
 
 ## Attributes
 

@@ -11,11 +11,11 @@ Default usage: `<mat-frame src="URL" auto-height lazy sandbox="standard" title="
 - For parent↔child data, use `frame.call('method', ...args)` (Promise), or `frame.request('method', args, { signal, timeout })` to make it cancellable, and `frame.expose({ method }, { origins })`; handlers get `this.signal` and `this.origin`; in the child, `MatFrame.child.expose({...}).init()` and `MatFrame.child.call(...)`. Never hand-roll postMessage.
 - In production set `origin="https://child-origin"` with `sandbox="trusted"` on the frame (without allow-same-origin the child's origin is "null") and `parentOrigins: [...]` in the child.
 - Listen to `mf-ready`, `mf-resize`, `mf-message`, `mf-error` events. Style the loading/error states with `mat-frame[state=loading]`, `::part(frame)`, `--mf-bg`.
-- In React use a ref and addEventListener for `mf-*` events; in TSX declare `'mat-frame'` in `JSX.IntrinsicElements`.
+- React: `import { MatFrame } from 'matframe/react'` (props like autoHeight, onReady, onResize, handlers; ref is the element). Vue 3: `import { MatFrame } from 'matframe/vue'` (@ready, @resize, :handlers). Angular: `import 'matframe'` in main.ts, CUSTOM_ELEMENTS_SCHEMA, `[attr.src]` bindings, `(mf-ready)` events. PHP: `MatFrame\MatFrame::tag($url, ['auto-height' => true])` from `composer require bossartemii/matframe`.
 Docs: https://github.com/bossartemii/matframe
 
 ## Working on this repository
 
-- `matframe.js` is the whole library: keep it dependency-free and small.
+- `matframe.js` is the core library: keep it dependency-free and small. Framework wrappers live in `react/`, `vue/` and `php/src/`; keep them thin.
 - The demo lives in `demo/template.html`; run `npm run build:demo` to regenerate `docs/index.html`.
 - Test in a real browser at desktop and phone widths before committing.

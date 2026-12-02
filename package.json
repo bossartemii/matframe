@@ -1,7 +1,7 @@
 {
   "name": "matframe",
-  "version": "0.1.1",
-  "description": "An <iframe> wrapper for embeds you control: auto-height, cancellable Promise messaging, origin allowlists, lazy loading, fallback and theme sync. Zero dependencies.",
+  "version": "0.1.2",
+  "description": "An <iframe> wrapper for embeds you control: auto-height, cancellable Promise messaging, origin allowlists, lazy loading, fallback and theme sync. Works with React, Vue, Angular, PHP or plain HTML. Zero dependencies.",
   "main": "matframe.js",
   "browser": "matframe.js",
   "unpkg": "matframe.js",
@@ -9,6 +9,8 @@
   "files": [
     "matframe.js",
     "matframe.d.ts",
+    "react",
+    "vue",
     "llms.txt",
     "integrations",
     "README.md",
@@ -32,7 +34,11 @@
     "llms-txt",
     "cursor",
     "claude-code",
-    "vibe-coding"
+    "vibe-coding",
+    "react",
+    "vue",
+    "angular",
+    "php"
   ],
   "homepage": "https://bossartemii.github.io/matframe/",
   "repository": {
@@ -44,5 +50,33 @@
   },
   "author": "bossartemii",
   "license": "MIT",
-  "types": "matframe.d.ts"
+  "types": "matframe.d.ts",
+  "exports": {
+    ".": {
+      "types": "./matframe.d.ts",
+      "default": "./matframe.js"
+    },
+    "./react": {
+      "types": "./react/index.d.ts",
+      "default": "./react/index.mjs"
+    },
+    "./vue": {
+      "types": "./vue/index.d.ts",
+      "default": "./vue/index.mjs"
+    },
+    "./matframe.js": "./matframe.js",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "react": ">=17",
+    "vue": ">=3.2"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  }
 }
