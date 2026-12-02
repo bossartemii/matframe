@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html><body>
+<script>
+  window.warnings = [];
+  var warn = console.warn; console.warn = function (m) { warnings.push(String(m)); warn.apply(console, arguments); };
+  var q = new URLSearchParams(location.search);
+  var lib = q.get('lib') || 'matframe.js';
+  window.CHILD_LIB = q.get('childLib') || lib;
+  document.write('<script src="/' + lib + '"><\/script>');
+</script>
+<script>
+  var C = 'http://127.0.0.1:4174';
+  document.write(
+    '<mat-frame id="a" src="' + C + '/tests/fixtures/child.html?lib=' + CHILD_LIB + '" origin="http://other.example ' + C + '" sandbox="trusted" handshake auto-height></mat-frame>' +
+    '<mat-frame id="b" src="' + C + '/tests/fixtures/plain.html" handshake></mat-frame>' +
+    '<mat-frame id="c" src="' + C + '/slow" handshake timeout="1500"></mat-frame>' +
+    '<mat-frame id="d" src="' + C + '/xfo" handshake></mat-frame>' +
+    '<mat-frame id="e" src="' + C + '/tests/fixtures/late.html" handshake handshake-grace="500"></mat-frame>' +
+    '<mat-frame id="g" src="' + C + '/slow" handshake timeout="20000"></mat-frame>' +
+    '<mat-frame id="w" src="' + C + '/tests/fixtures/child.html" origin="' + C + '" sandbox="standard"></mat-frame>');
+</script>
+<script>
+  window.T0 = Date.now(); window.errs = {}; window.parentLog = [];
+  ['b', 'c', 'd', 'e'].forEach(function (id) {
+    document.getElementById(id).addEventListener('mf-error', function (ev) { errs[id] = { reason: ev.detail.reason, at: Date.now() - T0 }; });
+  });
+  var a = document.getElementById('a');
+  a.expose({ open: function () { return 'open-ok'; } });
+  a.expose({ secret: function () { return 'leak'; } }, { origins: ['http://evil.example'] });
+  a.expose({ slowParent: function () {
+    var s = this.signal;
+    return new Promise(function (res) { s.addEventListener('abort', function () { parentLog.push('parent-aborted'); }); setTimeout(function () { res('late'); }, 3000); });
+  } });
+</script>
+</body></html>

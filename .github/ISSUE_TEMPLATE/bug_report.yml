@@ -1,0 +1,38 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest parent and child HTML that shows the problem (or a link to a CodePen / StackBlitz).
+      render: html
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MatFrame version
+      placeholder: 0.1.2
+    validations:
+      required: true
+  - type: dropdown
+    id: setup
+    attributes:
+      label: How do you use it?
+      options: [Plain HTML / CDN, React, Vue, Angular, PHP, Other]
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: Chrome 142 on Android

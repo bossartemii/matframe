@@ -1,4 +1,4 @@
-/*! MatFrame v0.1.2 — an <iframe> wrapper for embeds you control. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
+/*! MatFrame v0.1.3 — an <iframe> wrapper for embeds you control. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
 (function (global) {
   'use strict';
 
@@ -406,6 +406,6 @@
   if (global.customElements && !global.customElements.get('mat-frame')) {
     global.customElements.define('mat-frame', MatFrameElement);
   }
-  global.MatFrame = { version: '0.1.2', Element: MatFrameElement, child: child, sandbox: SANDBOX, strings: T };
+  global.MatFrame = { version: '0.1.3', Element: MatFrameElement, child: child, sandbox: SANDBOX, strings: T };
   if (typeof module === 'object' && module.exports) module.exports = global.MatFrame;
 })(typeof window !== 'undefined' ? window : this);

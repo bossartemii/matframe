@@ -2,12 +2,12 @@
 
 **Un wrapper di `<iframe>` per i contenuti incorporati che controlli.** Un solo tag, `<mat-frame>`, che si adatta all'altezza del contenuto, comunica con la pagina tramite Promise annullabili e non si rompe mai in silenzio.
 
-Zero dipendenze · circa 6 KB compresso · funziona con React, Vue, Angular, PHP, Svelte o HTML puro.
+Zero dipendenze · circa 4,5 KB compresso · funziona con React, Vue, Angular, PHP, Svelte o HTML puro.
 
 🇬🇧 [English](README.md) · ▶️ [Demo dal vivo](https://bossartemii.github.io/matframe/)
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.min.js"></script>
 
 <mat-frame src="https://widget.esempio.it" auto-height lazy handshake></mat-frame>
 ```
@@ -22,7 +22,7 @@ npm install matframe
 import 'matframe'; // registra <mat-frame> e window.MatFrame
 ```
 
-Oppure da CDN: `<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.js"></script>`
+Oppure da CDN: `<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.min.js"></script>`
 
 ## Con React, Vue, Angular e PHP
 

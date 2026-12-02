@@ -15,8 +15,8 @@ namespace MatFrame;
  */
 final class MatFrame
 {
-    public const VERSION = '0.1.2';
-    public const CDN = 'https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.js';
+    public const VERSION = '0.1.3';
+    public const CDN = 'https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.min.js';
 
     private const FLAGS = ['auto-height', 'lazy', 'handshake'];
 

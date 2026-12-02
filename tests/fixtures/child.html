@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html><body>
+<p id="p">child</p>
+<ul id="list"><li>row</li></ul>
+<script>
+  var lib = new URLSearchParams(location.search).get('lib') || 'matframe.js';
+  document.write('<script src="/' + lib + '"><\/script>');
+</script>
+<script>
+  window.log = [];
+  MatFrame.child.expose({
+    echo: function (x) { return { x: x, origin: this.origin }; },
+    addRows: function (n) { for (var i = 0; i < n; i++) { var li = document.createElement('li'); li.textContent = 'row'; li.style.height = '40px'; document.getElementById('list').appendChild(li); } return document.getElementById('list').children.length; },
+    slow: function (ms) {
+      var s = this.signal;
+      return new Promise(function (res, rej) {
+        var t = setTimeout(function () { res('done'); }, ms);
+        s.addEventListener('abort', function () { clearTimeout(t); window.log.push('child-aborted'); rej(new Error('stopped')); });
+      });
+    }
+  }).init({ parentOrigins: ['http://nope.example', 'http://localhost:4173'] });
+  window.callParent = function (name, opts) {
+    return MatFrame.child.request(name, [], opts).then(
+      function (v) { return 'ok:' + JSON.stringify(v); },
+      function (e) { return 'err:' + e.name + ':' + e.message; });
+  };
+</script>
+</body></html>

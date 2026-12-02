@@ -33,6 +33,11 @@ export const MatFrame = React.forwardRef(function MatFrame(props, ref) {
       node.addEventListener(EVENTS[prop], fn);
       return () => node.removeEventListener(EVENTS[prop], fn);
     });
+    // The element starts loading as soon as it is in the DOM, before effects run:
+    // report the state it is already in, so onStateChange never misses 'loading'.
+    const now = latest.current;
+    if (now.onStateChange) now.onStateChange({ state: node.state }, new CustomEvent('mf-state', { detail: { state: node.state } }));
+    if (node.ready && now.onReady) now.onReady({}, new CustomEvent('mf-ready', { detail: {} }));
     return () => offs.forEach((off) => off());
   }, []);
 

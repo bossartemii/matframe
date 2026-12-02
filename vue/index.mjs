@@ -33,6 +33,10 @@ export const MatFrame = defineComponent({
 
     onMounted(() => {
       listeners.forEach(([ev, fn]) => el.value.addEventListener(ev, fn));
+      // The element starts as soon as it is in the DOM: report the state it is already in.
+      const state = el.value.state;
+      emit('state', { state }, new CustomEvent('mf-state', { detail: { state } }));
+      if (el.value.ready) emit('ready', {}, new CustomEvent('mf-ready', { detail: {} }));
       register();
     });
     onBeforeUnmount(() => {

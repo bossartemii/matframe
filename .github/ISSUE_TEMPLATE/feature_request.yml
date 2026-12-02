@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an idea or an API change
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the embed you are building and where MatFrame gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: api
+    attributes:
+      label: What would the API look like?
+      description: A short code sample of how you'd like to use it.
+      render: js
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered

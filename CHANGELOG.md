@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3 — 2026-12-02
+
+- **Minified build:** `matframe.min.js`, about 4.5 KB gzipped, now the CDN default (`matframe/min` in bundlers). Minified and source builds interoperate.
+- **Tests and CI:** Playwright browser tests across two real origins (source, minified and mixed builds), React tests in the browser and with SSR, Vue wrapper tests, PHP tests on 7.4 to 8.3. GitHub Actions runs them on every push.
+- **Fix:** React `onStateChange` and Vue `@state` now report the state the element is already in when they attach, so `loading` is never missed.
+- **Demo:** side-by-side comparison with a plain `<iframe>` (height and a site that refuses to be framed) and code samples for HTML, React, Vue, Angular, PHP and the child page.
+- **Repo:** `SECURITY.md`, issue and pull request templates, contributing guide, recipes in the README.
+
 ## 0.1.2 — 2026-12-02
 
 - **React:** `import { MatFrame } from 'matframe/react'`, with props, `on*` event callbacks, `handlers`, a ref to the element, SSR and `'use client'` support.

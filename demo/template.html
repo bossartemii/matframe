@@ -58,7 +58,16 @@ pre{margin:0;padding:18px;overflow-x:auto;font:13.5px/1.6 "JetBrains Mono",monos
 .copy{position:absolute;top:10px;right:10px;min-height:36px;font-size:13px;background:#e7ecef;color:#0d0f11;border-color:#e7ecef}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.pair h3{font:600 15px/1.3 "Inter Tight",Inter;margin:0 0 8px}
+.pair iframe{display:block;width:100%;height:220px;border:0;border-radius:14px;background:light-dark(#eef1f3,#262b30)}
+.pair iframe,.pair mat-frame{box-shadow:0 0 0 1px var(--line)}
+.bad{color:var(--red)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{min-height:40px;font-size:14px}
+.tabs button[aria-selected=false]{background:transparent;color:var(--ink)}
 @media(max-width:860px){.hero,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.pair{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:500}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -74,7 +83,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <h1>Mat<b>Frame</b></h1>
       <p class="lead">An iframe wrapper for embeds you control: it fits its content, talks to the page with cancellable Promises and never fails silently. One tag, <code>&lt;mat-frame&gt;</code>, zero dependencies.</p>
     </div>
-    <span class="tag">v0.1.1 · ~6 KB gzip</span>
+    <span class="tag">v0.1.3 · ~4.5 KB gzip</span>
   </div>
 
   <div class="hero">
@@ -100,6 +109,31 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
         <h3>Message log</h3>
         <ul class="log" id="log"></ul>
       </div>
+    </div>
+  </div>
+  <p class="note">Every frame on this page runs sandboxed in its own opaque origin, so every message here really crosses an origin boundary.</p>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="in">
+  <h2>Side by side</h2>
+  <p class="lead" style="margin:0 0 16px">The same page inside a plain <code>&lt;iframe&gt;</code> and inside <code>&lt;mat-frame&gt;</code>.</p>
+  <div class="mod">
+    <div class="btns" style="margin-bottom:12px">
+      <button id="grow" type="button">Add 3 rows to both</button>
+      <button id="shrink" class="ghost" type="button">Reset</button>
+    </div>
+    <div class="pair">
+      <div><h3><span class="bad">&lt;iframe&gt;</span>: fixed height, inner scrollbar</h3><iframe id="i1" sandbox="allow-scripts" title="Plain iframe"></iframe></div>
+      <div><h3>&lt;mat-frame auto-height&gt;: fits the content</h3><mat-frame id="m1" auto-height min-height="120" sandbox="strict" title="MatFrame"></mat-frame></div>
+    </div>
+  </div>
+  <div class="mod" style="margin-top:16px">
+    <p style="margin:0 0 12px">github.com refuses to be embedded (<code>X-Frame-Options</code>). The browser gives no signal you can read.</p>
+    <div class="pair">
+      <div><h3><span class="bad">&lt;iframe&gt;</span>: a blank or broken box</h3><iframe src="https://github.com/bossartemii/matframe" title="Blocked site in an iframe"></iframe></div>
+      <div><h3>&lt;mat-frame handshake&gt;: tells you, offers a way out</h3><mat-frame id="m2" src="https://github.com/bossartemii/matframe" handshake style="height:220px" title="Blocked site in MatFrame"></mat-frame></div>
     </div>
   </div>
 </div>
@@ -135,11 +169,9 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <section class="band" style="padding-top:0">
 <div class="in">
   <h2>How to use it</h2>
-  <div class="grid2">
-    <div class="codebox"><button class="copy" type="button" data-for="c1">Copy</button><pre id="c1"></pre></div>
-    <div class="codebox"><button class="copy" type="button" data-for="c2">Copy</button><pre id="c2"></pre></div>
-  </div>
-  <p class="note">In production, set <code>origin="https://child-site.com"</code> on the parent and <code>parentOrigin</code> in the child: messages from other origins are ignored.</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="codebox"><button class="copy" type="button" data-for="code">Copy</button><pre id="code"></pre></div>
+  <p class="note">In production, set <code>origin="https://child-site.com"</code> with <code>sandbox="trusted"</code> on the frame and <code>parentOrigins</code> in the child: messages from other origins are ignored.</p>
 </div>
 </section>
 
@@ -208,46 +240,122 @@ ${S}document.getElementById('t').textContent='Started at '+new Date().toLocaleTi
     log('theme → ' + (dark ? 'dark' : 'light'));
   });
 
+  const cmpChild = `<!DOCTYPE html><html><head><style>${childCss}</style>${S}${LIB}${E}</head><body>
+<h3>Order #1042</h3><ul id="l"><li>Moving boxes ×12 <span>€24</span></li><li>Packing tape <span>€6</span></li></ul>
+${S}
+var l=document.getElementById('l'),base=l.innerHTML,n=0;
+addEventListener('message',function(e){var d=e.data;if(!d||d.demo==null)return;if(d.demo==='reset'){l.innerHTML=base;n=0;return;}
+for(var i=0;i<d.demo;i++){n++;var li=document.createElement('li');li.textContent='Extra item '+n;var s=document.createElement('span');s.textContent='€'+(5*n);li.appendChild(s);l.appendChild(li);}});
+MatFrame.child.init();
+${E}</body></html>`;
+  const i1 = $('i1'), m1 = $('m1');
+  i1.srcdoc = cmpChild;
+  m1.setAttribute('srcdoc', cmpChild);
+  const both = (msg) => [i1.contentWindow, m1.contentWindow].forEach((w) => w && w.postMessage({ demo: msg }, '*'));
+  $('grow').addEventListener('click', () => both(3));
+  $('shrink').addEventListener('click', () => both('reset'));
+
   f2.setAttribute('srcdoc', silentChild);
   f3.setAttribute('srcdoc', lazyChild);
 
   const rows = [
     ['Height', 'Fixed: scrollbars or empty space', 'Follows the content, even cross-origin'],
-    ['Communication', 'Raw postMessage, no replies', 'call() with Promises both ways, events, timeouts'],
+    ['Communication', 'Raw postMessage, no replies', 'call() with Promises both ways, AbortSignal, timeouts'],
     ['Errors and blocks', 'Blank box, no signal', 'Handshake, timeout, fallback with Retry and Open'],
     ['Loading', 'loading="lazy" with no visible state', 'Lazy with a skeleton and a state attribute for CSS'],
-    ['Security', 'Write sandbox by hand', 'strict / standard / trusted presets and origin filtering'],
+    ['Security', 'Write sandbox by hand', 'Presets plus origin allowlists per frame and per method'],
+    ['Frameworks', 'Glue code in every framework', 'React and Vue components, Angular and PHP helpers'],
     ['Theme', 'Content knows nothing about the page', 'Light/dark theme synced into the child']
   ];
   $('cmp').innerHTML = rows.map((r) => `<tr><td>${esc(r[0])}</td><td class="no">${esc(r[1])}</td><td class="si">${esc(r[2])}</td></tr>`).join('');
 
-  $('c1').textContent = `<!-- Parent page -->
-<script src="matframe.js"></` + `script>
+  const SC = '</' + 'script>';
+  const samples = {
+    HTML: `<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.min.js">${SC}
 
 <mat-frame id="w" src="https://widget.example.com"
   auto-height lazy handshake
-  sandbox="standard" origin="https://widget.example.com"
-  theme="dark" timeout="8000"></mat-frame>
+  sandbox="trusted" origin="https://widget.example.com"
+  theme="dark"></mat-frame>
 
 <script>
   const w = document.getElementById('w');
   w.expose({ save: (data) => api.save(data) });
   w.addEventListener('mf-ready', async () => {
-    const info = await w.call('getInfo');
-    console.log(info);
+    console.log(await w.call('getInfo'));
   });
-</` + `script>`;
-  $('c2').textContent = `<!-- Embedded page (child) -->
-<script src="matframe.js"></` + `script>
+${SC}`,
+    React: `import { MatFrame } from 'matframe/react';
+import { useMemo, useRef } from 'react';
+
+export function Widget() {
+  const frame = useRef(null);
+  const handlers = useMemo(() => ({ save: (d) => api.save(d) }), []);
+  return (
+    <MatFrame ref={frame} src="https://widget.example.com"
+      autoHeight lazy handshake theme="dark" handlers={handlers}
+      onReady={async () => console.log(await frame.current.call('getInfo'))}
+      onError={({ reason }) => console.warn(reason)} />
+  );
+}`,
+    Vue: `<script setup>
+import { ref } from 'vue';
+import { MatFrame } from 'matframe/vue';
+const frame = ref();
+const handlers = { save: (d) => api.save(d) };
+async function onReady() { console.log(await frame.value.call('getInfo')); }
+${SC}
+
+<template>
+  <MatFrame ref="frame" src="https://widget.example.com"
+    auto-height lazy handshake theme="dark"
+    :handlers="handlers" @ready="onReady" />
+</template>`,
+    Angular: `// main.ts
+import 'matframe';
+
+// widget.component.ts
+@Component({
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: \`<mat-frame #frame [attr.src]="url" auto-height handshake
+               (mf-ready)="onReady()"></mat-frame>\`
+})
+export class WidgetComponent {
+  @ViewChild('frame', { static: true }) frame!: ElementRef<MatFrameElement>;
+  url = 'https://widget.example.com';
+  async onReady() { console.log(await this.frame.nativeElement.call('getInfo')); }
+}`,
+    PHP: `<?php
+// composer require bossartemii/matframe
+use MatFrame\\MatFrame;
+
+echo MatFrame::script();
+echo MatFrame::tag('https://widget.example.com', [
+  'auto-height' => true, 'lazy' => true, 'theme' => 'dark',
+]);
+
+// In the embedded page:
+echo MatFrame::child(['https://your-site.com']);`,
+    Child: `<!-- The embedded page -->
+<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.min.js">${SC}
 <script>
   MatFrame.child
-    .expose({ getInfo: () => ({ users: 42 }) })
+    .expose({ getInfo() { return fetch('/api/info', { signal: this.signal }).then((r) => r.json()); } })
     .onTheme((t) => console.log('theme', t))
-    .init({ parentOrigin: 'https://your-site.com' });
+    .init({ parentOrigins: ['https://your-site.com'] });
 
-  // call the parent
   MatFrame.child.call('save', { name: 'Dima' });
-</` + `script>`;
+${SC}`
+  };
+  const tabs = $('tabs');
+  const show = (name) => {
+    $('code').textContent = samples[name];
+    tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  };
+  tabs.innerHTML = Object.keys(samples).map((k) => `<button type="button" role="tab" data-tab="${esc(k)}">${esc(k)}</button>`).join('');
+  tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.tab); });
+  show('HTML');
 
   document.querySelectorAll('.copy').forEach((b) => b.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($(b.dataset.for).textContent); b.textContent = 'Copied'; }

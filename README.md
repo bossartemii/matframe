@@ -2,12 +2,12 @@
 
 **An `<iframe>` wrapper for embeds you control.** One tag, `<mat-frame>`, that sizes itself to its content, talks to the page with cancellable Promises, and never fails silently.
 
-[![npm](https://img.shields.io/npm/v/matframe)](https://www.npmjs.com/package/matframe) · Zero dependencies · ~6 KB gzipped · works with React, Vue, Angular, PHP, Svelte or plain HTML.
+[![npm](https://img.shields.io/npm/v/matframe)](https://www.npmjs.com/package/matframe) [![CI](https://github.com/bossartemii/matframe/actions/workflows/ci.yml/badge.svg)](https://github.com/bossartemii/matframe/actions/workflows/ci.yml) [![size](https://img.shields.io/bundlephobia/minzip/matframe)](https://bundlephobia.com/package/matframe) · Zero dependencies · ~4.5 KB gzipped · works with React, Vue, Angular, PHP, Svelte or plain HTML.
 
 🇮🇹 [Leggi in italiano](README.it.md) · ▶️ [Live demo](https://bossartemii.github.io/matframe/)
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.min.js"></script>
 
 <mat-frame src="https://widget.example.com" auto-height lazy handshake></mat-frame>
 ```
@@ -46,7 +46,7 @@ In SSR frameworks (Next.js, Nuxt, SvelteKit) import it on the client only, for e
 **CDN**
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.min.js"></script>
 ```
 
 **Download** — copy [`matframe.js`](matframe.js) into your project and include it with a `<script>` tag.
@@ -192,6 +192,40 @@ Every value is escaped. `true` prints a bare attribute, `false` and `null` leave
 
 Use the tag directly after `import 'matframe'` (or the CDN script): these frameworks pass attributes and DOM events to custom elements natively.
 
+## Recipes
+
+**Chat or support widget.** Let the widget grow with the conversation, and open it from your own button:
+
+```js
+const chat = document.querySelector('mat-frame#chat');
+document.querySelector('#help').onclick = () => chat.emit('open', { user: currentUser.name });
+chat.addEventListener('mf-message', (e) => { if (e.detail.name === 'unread') badge.textContent = e.detail.data; });
+```
+
+**Checkout or payment step.** Only the checkout origin may report a payment, and slow calls can be cancelled when the user leaves:
+
+```js
+frame.expose({ paid: (order) => showReceipt(order) }, { origins: ['https://checkout.example.com'] });
+const ctrl = new AbortController();
+leaveButton.onclick = () => ctrl.abort();
+const quote = await frame.request('getQuote', [cartId], { signal: ctrl.signal, timeout: 5000 });
+```
+
+**Live preview (CMS, email builder, docs).** Send the draft into the preview and let it size itself:
+
+```html
+<mat-frame id="preview" src="/preview.html" auto-height sandbox="strict"></mat-frame>
+<script>
+  editor.on('change', (html) => preview.emit('render', html));
+</script>
+```
+
+**Third-party embed you don't control.** No child script and no `handshake` (it would never arrive): you still get lazy loading, a skeleton, and a fallback with *Open in new tab* if the page doesn't load in time. A page that refuses to be framed can't be detected without the child script, see [Limits](#limits-honestly).
+
+```html
+<mat-frame src="https://example.com/embed" lazy timeout="8000"></mat-frame>
+```
+
 ## Attributes
 
 | Attribute | Default | What it does |
@@ -323,7 +357,7 @@ Make Claude Code, Cursor, Windsurf, Copilot, Lovable, Bolt, v0 or Replit use `<m
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
 
 ## License
 

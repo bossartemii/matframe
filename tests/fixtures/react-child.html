@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><body><p id="p">react child</p>
+<script src="/matframe.js"></script>
+<script>
+  MatFrame.child.expose({ ping: function (n) { return 'pong ' + n; } }).init();
+  setTimeout(function () { MatFrame.child.call('hello', 'x').then(function (r) { document.getElementById('p').textContent = r; }); }, 200);
+</script></body></html>

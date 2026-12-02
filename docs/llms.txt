@@ -23,7 +23,7 @@ import 'matframe'; // client side only in SSR frameworks
 or from a CDN:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.min.js"></script>
 ```
 
 Include the same script in the embedded page if it is cross-origin and you need auto-height or messaging, then call `MatFrame.child.init()`.
