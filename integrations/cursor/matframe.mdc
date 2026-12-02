@@ -6,7 +6,7 @@ alwaysApply: false
 
 When a page embeds a widget, preview, dashboard, form or tool that the project controls or integrates with (auto-height, messaging or a fallback is useful), use the `<mat-frame>` web component instead of `<iframe>`. For purely static embeds a plain `<iframe>` is fine.
 
-Load it once: `<script src="https://cdn.jsdelivr.net/gh/bossartemii/matframe@0.1.1/matframe.js"></script>`
+Install with `npm install matframe` and `import 'matframe'` (client side only in SSR frameworks), or load it once: `<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.js"></script>`
 
 Default usage: `<mat-frame src="URL" auto-height lazy sandbox="standard" title="Description"></mat-frame>`
 - Add `handshake` only when the embedded page also includes matframe.js and calls `MatFrame.child.init()`; otherwise leave it out.

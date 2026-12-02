@@ -2,12 +2,12 @@
 
 **An `<iframe>` wrapper for embeds you control.** One tag, `<mat-frame>`, that sizes itself to its content, talks to the page with cancellable Promises, and never fails silently.
 
-Zero dependencies · ~6 KB gzipped · plain web component, works with any framework (or none).
+[![npm](https://img.shields.io/npm/v/matframe)](https://www.npmjs.com/package/matframe) · Zero dependencies · ~6 KB gzipped · plain web component, works with any framework (or none).
 
 🇮🇹 [Leggi in italiano](README.it.md) · ▶️ [Live demo](https://bossartemii.github.io/matframe/)
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/bossartemii/matframe@0.1.1/matframe.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.js"></script>
 
 <mat-frame src="https://widget.example.com" auto-height lazy handshake></mat-frame>
 ```
@@ -31,10 +31,22 @@ For static embedding (documentation frames, a third-party page you just display)
 
 ## Install
 
+**npm**
+
+```bash
+npm install matframe
+```
+
+```js
+import 'matframe'; // registers <mat-frame> and window.MatFrame
+```
+
+In SSR frameworks (Next.js, Nuxt, SvelteKit) import it on the client only, for example inside `useEffect` or `onMount`.
+
 **CDN**
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/bossartemii/matframe@0.1.1/matframe.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.js"></script>
 ```
 
 **Download** — copy [`matframe.js`](matframe.js) into your project and include it with a `<script>` tag.

@@ -7,10 +7,22 @@ Zero dipendenze · circa 6 KB compresso · web component standard, funziona con 
 🇬🇧 [English](README.md) · ▶️ [Demo dal vivo](https://bossartemii.github.io/matframe/)
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/bossartemii/matframe@0.1.1/matframe.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.js"></script>
 
 <mat-frame src="https://widget.esempio.it" auto-height lazy handshake></mat-frame>
 ```
+
+## Installazione
+
+```bash
+npm install matframe
+```
+
+```js
+import 'matframe'; // registra <mat-frame> e window.MatFrame
+```
+
+Oppure da CDN: `<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.js"></script>`
 
 ## Cosa fa
 
