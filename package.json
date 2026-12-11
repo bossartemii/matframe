@@ -1,6 +1,6 @@
 {
   "name": "matframe",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "An <iframe> wrapper for embeds you control: auto-height, cancellable Promise messaging, origin allowlists, lazy loading, fallback and theme sync. Works with React, Vue, Angular, PHP or plain HTML. Zero dependencies.",
   "main": "matframe.js",
   "browser": "matframe.js",
@@ -22,10 +22,11 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:demo": "node scripts/build-demo.mjs",
-    "test": "npm run test:unit && npm run test:e2e",
+    "test": "npm run test:types && npm run test:unit && npm run test:e2e",
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:e2e": "playwright test",
-    "test:php": "php tests/php/run.php"
+    "test:php": "php tests/php/run.php",
+    "test:types": "tsc -p tests/types"
   },
   "keywords": [
     "iframe",
@@ -92,6 +93,7 @@
     "@playwright/test": "^1.63.0",
     "esbuild": "0.28.2",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "typescript": "^7.0.2"
   }
 }

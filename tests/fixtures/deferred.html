@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<!-- Starts MatFrame early, becomes ready later (like an app whose bundle or data is slow). -->
+<html><head>
+<script src="/matframe.js"></script>
+<script>
+  MatFrame.child.expose({
+    status: function () { return document.body.dataset.state || 'booting'; },
+    finish: function () { setTimeout(function () { document.body.dataset.state = 'ready'; MatFrame.child.ready(); }, 50); return true; }
+  }).init({ deferReady: true });
+</script></head>
+<body><p>slow app</p></body></html>

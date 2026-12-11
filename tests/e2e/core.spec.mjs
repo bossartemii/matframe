@@ -129,6 +129,18 @@ for (const b of builds) {
 }
 
 test.describe('protocol and safety', () => {
+  test('two-stage handshake: a slow app is not mistaken for a blocked one', async ({ page }) => {
+    await page.goto('/tests/fixtures/deferred-parent.html');
+    const q = () => page.evaluate(() => { const f = document.getElementById('q'); return { state: f.state, connected: f.connected, ready: f.ready, events: window.qEvents.join(',') }; });
+    await expect.poll(async () => (await q()).connected).toBe(true);
+    await page.waitForTimeout(800); // longer than handshake-grace="500"
+    expect(await q()).toEqual({ state: 'loading', connected: true, ready: false, events: 'mf-connect' });
+    expect(await page.evaluate(() => document.getElementById('q').call('status'))).toBe('booting'); // calls work while preparing
+    await page.evaluate(() => document.getElementById('q').call('finish'));
+    await expect.poll(async () => (await q()).state, { timeout: 5000 }).toBe('ready');
+    expect((await q()).events).toBe('mf-connect,mf-ready');
+  });
+
   test('an incompatible child protocol fails loudly', async ({ page }) => {
     await page.goto('/tests/fixtures/parent.html');
     await expect.poll(() => page.evaluate(() => document.getElementById('p').errorReason)).toBe('protocol');

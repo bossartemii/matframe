@@ -22,7 +22,8 @@ Parent (`<mat-frame>`) and child (`MatFrame.child`) talk with `window.postMessag
 
 | `t` | From | Fields | Meaning |
 |---|---|---|---|
-| `hello` | child | `lib` (version string) | Child is ready. Parent flushes its queue and fires `mf-ready`. |
+| `hello` | child | `lib` (version string), `deferred` (optional `true`) | Child is connected. Parent flushes its queue. Without `deferred`, the frame becomes ready (`mf-ready`); with it, the parent fires `mf-connect` and waits for `ready`. |
+| `ready` | child | — | Sent by `MatFrame.child.ready()` after a deferred hello. Parent fires `mf-ready`. Older parents ignore it (they treat the hello as ready). |
 | `height` | child | `h` (CSS px, integer) | Document height. Sent at most once per animation frame, only when it changes. |
 | `theme` | parent | `theme` | Sets `data-theme` on the child's `<html>` and calls `onTheme` callbacks. |
 | `call` | both | `id`, `method`, `args` (array) | Call an exposed function. `id` is unique per sender. |

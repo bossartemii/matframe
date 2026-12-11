@@ -1,4 +1,4 @@
-// Type definitions for MatFrame 0.1.4
+// Type definitions for MatFrame 0.1.5
 export type MatFrameState = 'idle' | 'loading' | 'ready' | 'error';
 export type MatFrameErrorReason = 'timeout' | 'no-handshake' | 'protocol';
 
@@ -31,26 +31,69 @@ export interface HandlerContext {
 
 export type Handler = (this: HandlerContext, ...args: any[]) => unknown;
 
-export interface MatFrameElement extends HTMLElement {
+/* ---------- Typed RPC (types only, zero runtime cost) ----------
+ * Describe each side's API once and share it:
+ *   interface ChildAPI  { getInfo(id: string): Promise<{ users: number }> }
+ *   interface ParentAPI { save(data: Form): void }
+ *   const frame = document.querySelector('mat-frame') as MatFrameElement<ChildAPI, ParentAPI>;
+ *   const child = MatFrame.child as MatFrameChild<ParentAPI, ChildAPI>;
+ * Without type arguments everything stays untyped, as before.
+ */
+type Fn = (...args: any[]) => any;
+type Methods<R> = { [K in keyof R]: R[K] extends Fn ? K : never }[keyof R] & string;
+type ArgsOf<R, K extends keyof R> = R[K] extends Fn ? Parameters<R[K]> : never;
+type ResultOf<R, K extends keyof R> = R[K] extends Fn ? Awaited<ReturnType<R[K]>> : never;
+type IsUntyped<R> = [R] extends [undefined] ? true : false;
+
+export type CallFn<R> = IsUntyped<R> extends true
+  ? <T = unknown>(method: string, ...args: unknown[]) => Promise<T>
+  : <K extends Methods<R>>(method: K, ...args: ArgsOf<R, K>) => Promise<ResultOf<R, K>>;
+
+export type RequestFn<R> = IsUntyped<R> extends true
+  ? <T = unknown>(method: string, args?: unknown[], opts?: RequestOptions) => Promise<T>
+  : <K extends Methods<R>>(method: K, args: ArgsOf<R, K>, opts?: RequestOptions) => Promise<ResultOf<R, K>>;
+
+export type HandlersFor<L> = IsUntyped<L> extends true
+  ? Record<string, Handler>
+  : { [K in Methods<L>]?: (this: HandlerContext, ...args: ArgsOf<L, K>) => ResultOf<L, K> | Promise<ResultOf<L, K>> };
+
+/**
+ * <mat-frame>. Remote = the child's API (what you call), Local = the parent's API (what you expose).
+ */
+export interface MatFrameElement<Remote = undefined, Local = undefined> extends HTMLElement {
   readonly state: MatFrameState;
+  /** Connected and ready (after MatFrame.child.ready() if the child deferred). */
   readonly ready: boolean;
+  /** The child said hello: calls work, even if it is still preparing. */
+  readonly connected: boolean;
   readonly errorReason: MatFrameErrorReason | null;
   readonly contentWindow: Window | null;
-  call<T = unknown>(method: string, ...args: unknown[]): Promise<T>;
-  request<T = unknown>(method: string, args?: unknown[], opts?: RequestOptions): Promise<T>;
-  expose(handlers: Record<string, Handler>, opts?: ExposeOptions): this;
+  call: CallFn<Remote>;
+  request: RequestFn<Remote>;
+  expose(handlers: HandlersFor<Local>, opts?: ExposeOptions): this;
   emit(name: string, data?: unknown): void;
   reload(): void;
 }
 
-export interface MatFrameChild {
-  init(opts?: { parentOrigins?: string[] | string; parentOrigin?: string }): MatFrameChild;
-  expose(handlers: Record<string, Handler>, opts?: ExposeOptions): MatFrameChild;
-  call<T = unknown>(method: string, ...args: unknown[]): Promise<T>;
-  request<T = unknown>(method: string, args?: unknown[], opts?: RequestOptions): Promise<T>;
+export interface ChildInitOptions {
+  /** Origins allowed to embed this page. Empty = any. */
+  parentOrigins?: string[] | string;
+  parentOrigin?: string;
+  /** Say hello now but stay on the skeleton until MatFrame.child.ready(). */
+  deferReady?: boolean;
+}
+
+/** MatFrame.child. Remote = the parent's API (what you call), Local = the child's API (what you expose). */
+export interface MatFrameChild<Remote = undefined, Local = undefined> {
+  init(opts?: ChildInitOptions): this;
+  /** With init({ deferReady: true }): the page is ready to be shown. */
+  ready(): this;
+  expose(handlers: HandlersFor<Local>, opts?: ExposeOptions): this;
+  call: CallFn<Remote>;
+  request: RequestFn<Remote>;
   emit(name: string, data?: unknown): void;
-  on(name: string, fn: (data: unknown) => void): MatFrameChild;
-  onTheme(fn: (theme: string | null) => void): MatFrameChild;
+  on(name: string, fn: (data: unknown) => void): this;
+  onTheme(fn: (theme: string | null) => void): this;
 }
 
 export interface MatFrameGlobal {
@@ -74,6 +117,7 @@ declare global {
     'mf-message': CustomEvent<{ name: string; data: unknown }>;
     'mf-error': CustomEvent<{ message: string; reason: MatFrameErrorReason }>;
     'mf-resize-loop': CustomEvent<{ height: number }>;
+    'mf-connect': CustomEvent<{}>;
   }
 }
 

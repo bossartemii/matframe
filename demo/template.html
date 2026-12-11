@@ -63,6 +63,8 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .pair iframe{display:block;width:100%;height:220px;border:0;border-radius:14px;background:light-dark(#eef1f3,#262b30)}
 .pair iframe,.pair mat-frame{box-shadow:0 0 0 1px var(--line)}
 .bad{color:var(--red)}
+.install{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.install code{font:14px/1 "JetBrains Mono",monospace;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:10px 14px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .tabs button{min-height:40px;font-size:14px}
 .tabs button[aria-selected=false]{background:transparent;color:var(--ink)}
@@ -82,8 +84,9 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
     <div>
       <h1>Mat<b>Frame</b></h1>
       <p class="lead">An iframe wrapper for embeds you control: it fits its content, talks to the page with cancellable Promises and never fails silently. One tag, <code>&lt;mat-frame&gt;</code>, zero dependencies.</p>
+      <div class="install"><code>npm i matframe</code><button class="copy-inline ghost" type="button" data-copy="npm i matframe">Copy</button><span class="note" style="margin:0">or CDN, React, Vue, Angular, PHP: see “How to use it”</span></div>
     </div>
-    <span class="tag">v0.1.4 · ~5 KB gzip</span>
+    <span class="tag">v0.1.5 · ~5 KB gzip</span>
   </div>
 
   <div class="hero">
@@ -135,6 +138,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <div><h3><span class="bad">&lt;iframe&gt;</span>: a blank or broken box</h3><iframe src="https://github.com/bossartemii/matframe" title="Blocked site in an iframe"></iframe></div>
       <div><h3>&lt;mat-frame handshake&gt;: tells you, offers a way out</h3><mat-frame id="m2" src="https://github.com/bossartemii/matframe" handshake style="height:220px" title="Blocked site in MatFrame"></mat-frame></div>
     </div>
+    <p class="note">How it knows: JavaScript can't read <code>X-Frame-Options</code>, so MatFrame doesn't try. It notices that the page <em>loaded but never said hello</em> within <code>handshake-grace</code> (2 s after load). That covers framing blocks, crashed pages and pages without MatFrame alike, so it says “may be blocked”, not “is blocked”. A slow app avoids false alarms with <code>init({ deferReady: true })</code>: it says hello early and becomes ready later. If a hello arrives late anyway, the frame recovers on its own.</p>
   </div>
 </div>
 </section>
@@ -143,7 +147,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <div class="in grid2">
   <div class="mod">
     <h2>Never fails silently</h2>
-    <p>A blocked iframe is just a blank box. MatFrame waits for the content to say hello (<code>handshake</code>) and, if it never does, shows a message with “Retry” and “Open in new tab”.</p>
+    <p>A blocked iframe is just a blank box. MatFrame waits for the content to say hello (<code>handshake</code>) and, if it never does, shows a message with “Retry” and “Open in new tab”. This demo uses a short 2.5 s timeout so you don't wait; the defaults are 10 s to load plus 2 s to answer.</p>
     <div class="modhead"><span>handshake timeout="2500"</span><span class="led" id="led2" data-s="idle">idle</span></div>
     <mat-frame id="f2" handshake timeout="2500" sandbox="strict" style="height:200px" title="Fallback demo"></mat-frame>
   </div>
@@ -168,10 +172,28 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 
 <section class="band" style="padding-top:0">
 <div class="in">
+  <h2>vs the usual stack</h2>
+  <p class="lead" style="margin:0 0 16px">Today the same result usually takes iframe-resizer for height, Penpal for messaging and your own loader and fallback.</p>
+  <table class="stack">
+    <thead><tr><th>Need</th><th>Usual stack</th><th>MatFrame</th></tr></thead>
+    <tbody id="stackcmp"></tbody>
+  </table>
+  <p class="note">iframe-resizer is far more mature (width resizing, many options, years in production). Penpal also talks to workers and windows. Pick them if you need that; pick MatFrame if you want one MIT tag for the whole embed.</p>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="in">
   <h2>How to use it</h2>
   <div class="tabs" role="tablist" id="tabs"></div>
   <div class="codebox"><button class="copy" type="button" data-for="code">Copy</button><pre id="code"></pre></div>
   <p class="note">In production, set <code>origin="https://child-site.com"</code> with <code>sandbox="trusted"</code> on the frame and <code>parentOrigins</code> in the child: messages from other origins are ignored.</p>
+  <h3 style="font:600 18px/1.3 'Inter Tight',Inter;margin:24px 0 10px">Sandbox presets, exactly</h3>
+  <table class="stack">
+    <thead><tr><th>Preset</th><th>sandbox flags</th><th>Use it for</th></tr></thead>
+    <tbody id="sbx"></tbody>
+  </table>
+  <p class="note"><strong>Never use <code>trusted</code> (or <code>none</code>) for content from your own origin that you don't fully trust:</strong> with <code>allow-scripts</code> + <code>allow-same-origin</code> on the same origin, the child can reach the parent and remove its own sandbox. For a different origin, the browser's same-origin policy still applies and <code>trusted</code> is safe.</p>
 </div>
 </section>
 
@@ -256,6 +278,28 @@ ${E}</body></html>`;
   $('shrink').addEventListener('click', () => both('reset'));
 
   f2.setAttribute('srcdoc', silentChild);
+
+  const stackRows = [
+    ['Auto-height across origins', 'iframe-resizer (parent + child script)', 'Built in (child script)'],
+    ['Promise RPC both ways', 'Penpal', 'Built in, with AbortSignal and per-call timeouts'],
+    ['Blocked / silent page fallback', 'Write it yourself', 'Built in: Retry, Open in new tab, reason'],
+    ['Lazy load + skeleton + state for CSS', 'Write it yourself', 'Built in'],
+    ['Origin allowlists per method', 'Partly (Penpal: per connection)', 'Per frame and per method'],
+    ['License', 'iframe-resizer v5: GPL-3.0 or paid commercial · Penpal: MIT', 'MIT'],
+    ['Packages to install', '2+ (separate parent and child packages)', '1']
+  ];
+  $('stackcmp').innerHTML = stackRows.map((r) => `<tr><td>${esc(r[0])}</td><td class="no">${esc(r[1])}</td><td class="si">${esc(r[2])}</td></tr>`).join('');
+  const sbxRows = [
+    ['strict', 'allow-scripts', 'Untrusted or user content. Child origin is "null".'],
+    ['standard (default)', 'allow-scripts allow-forms allow-popups allow-modals', 'Widgets with forms and links. Child origin is "null".'],
+    ['trusted', 'standard + allow-same-origin allow-downloads', 'Your own app on another origin, with origin allowlists.'],
+    ['none', 'no sandbox attribute', 'Only when you need every capability.']
+  ];
+  $('sbx').innerHTML = sbxRows.map((r) => `<tr><td><code>${esc(r[0])}</code></td><td><code>${esc(r[1])}</code></td><td>${esc(r[2])}</td></tr>`).join('');
+  document.querySelectorAll('.copy-inline').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Select it'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+  }));
   f3.setAttribute('srcdoc', lazyChild);
 
   const rows = [
@@ -337,14 +381,31 @@ echo MatFrame::tag('https://widget.example.com', [
 
 // In the embedded page:
 echo MatFrame::child(['https://your-site.com']);`,
+    TypeScript: `// Describe each side once (types only, zero bytes at runtime)
+import type { MatFrameElement, MatFrameChild } from 'matframe';
+
+interface ChildAPI  { getInfo(id: string): Promise<{ users: number }> }
+interface ParentAPI { save(data: { name: string }): void }
+
+// parent
+const frame = document.querySelector('mat-frame') as MatFrameElement<ChildAPI, ParentAPI>;
+const info = await frame.call('getInfo', 'abc'); // info.users: number
+frame.expose({ save(data) { console.log(data.name); } });
+// frame.call('getInfo', 42)  → compile error
+
+// child
+const child = MatFrame.child as MatFrameChild<ParentAPI, ChildAPI>;
+child.expose({ getInfo: async (id) => ({ users: id.length }) }).init();`,
     Child: `<!-- The embedded page -->
 <script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.min.js">${SC}
 <script>
   MatFrame.child
     .expose({ getInfo() { return fetch('/api/info', { signal: this.signal }).then((r) => r.json()); } })
     .onTheme((t) => console.log('theme', t))
-    .init({ parentOrigins: ['https://your-site.com'] });
+    // deferReady: say hello now (no false "blocked"), show the page when it's ready
+    .init({ parentOrigins: ['https://your-site.com'], deferReady: true });
 
+  loadApp().then(() => MatFrame.child.ready());
   MatFrame.child.call('save', { name: 'Dima' });
 ${SC}`
   };

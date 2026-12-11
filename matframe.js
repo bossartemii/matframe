@@ -1,4 +1,4 @@
-/*! MatFrame v0.1.4 — an <iframe> wrapper for embeds you control. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
+/*! MatFrame v0.1.5 — an <iframe> wrapper for embeds you control. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
 (function (global) {
   'use strict';
 
@@ -9,7 +9,7 @@
   };
   var seq = 0;
   var PROTOCOL = 1; // wire format version, see PROTOCOL.md
-  var VERSION = '0.1.4';
+  var VERSION = '0.1.5';
 
   /* UI and error strings. Override any of them: MatFrame.strings.retry = 'Riprova' */
   var T = {
@@ -181,7 +181,7 @@
       this._root.querySelector('.retry').addEventListener('click', () => this.reload());
       this._frame = null;
       this._queue = [];
-      this._ready = false;
+      this._conn = false;
       this._peer = new Peer((m) => this._send(m), (id) => this._unsend(id), 'notExposedParent');
       this._onMsg = this._onMsg.bind(this);
     }
@@ -208,13 +208,16 @@
 
     attributeChangedCallback(name, oldV, newV) {
       if (!this._started || oldV === newV) return;
-      if (name === 'theme') { if (this._ready) this._post({ t: 'theme', theme: newV }); }
+      if (name === 'theme') { if (this._conn) this._post({ t: 'theme', theme: newV }); }
       else this._start();
     }
 
     /* Public API */
     get state() { return this._st || 'idle'; }
-    get ready() { return this._ready; }
+    /** true once the child is connected and ready (after MatFrame.child.ready() if it deferred). */
+    get ready() { return !!this._conn && !this._waiting; }
+    /** true once the child has said hello: calls can be made, even if it is still preparing. */
+    get connected() { return !!this._conn; }
     get errorReason() { return this._st === 'error' ? this._reason : null; }
     get contentWindow() { return this._frame ? this._frame.contentWindow : null; }
 
@@ -236,7 +239,8 @@
     _start() {
       this._started = true;
       if (!this.hasAttribute('src') && !this.hasAttribute('srcdoc')) return; // stay idle until there is content
-      this._ready = false;
+      this._conn = false;
+      this._waiting = false;
       this._queue = [];
       this._childOrigin = null;
       this._frozen = false;
@@ -284,7 +288,7 @@
       if (!this.hasAttribute('handshake')) {
         clearTimeout(this._timer);
         if (this._st !== 'ready') this._state('ready');
-      } else if (!this._ready && this._st !== 'error') {
+      } else if (!this._conn && this._st !== 'error') {
         // Phase 2: the document loaded but has not said hello. A cooperating child says hello
         // at DOMContentLoaded, before load, so a short grace is enough -> "no-handshake".
         clearTimeout(this._timer);
@@ -320,12 +324,22 @@
 
       switch (m.t) {
         case 'hello':
-          this._ready = true; // a late hello also recovers from the fallback
+          this._conn = true; // a late hello also recovers from the fallback
           clearTimeout(this._timer);
-          this._state('ready');
           if (this.hasAttribute('theme')) this._post({ t: 'theme', theme: this.getAttribute('theme') });
           this._queue.splice(0).forEach((x) => this._post(x));
-          this._fire('mf-ready');
+          if (m.deferred) {
+            // Two-stage handshake: the child is alive (calls work) but still preparing.
+            // Keep the skeleton up and give it ready-timeout ms to call MatFrame.child.ready().
+            this._waiting = true;
+            this._fire('mf-connect');
+            if (this._st === 'error') this._state('loading');
+            var rt = +this.getAttribute('ready-timeout') || 15000;
+            this._timer = setTimeout(() => this._fail(T.slow, 'timeout'), rt);
+          } else this._becomeReady();
+          break;
+        case 'ready':
+          if (this._conn) { clearTimeout(this._timer); this._becomeReady(); }
           break;
         case 'height':
           if (this.hasAttribute('auto-height')) this._setHeight(m.h);
@@ -337,13 +351,19 @@
       }
     }
 
+    _becomeReady() {
+      this._waiting = false;
+      this._state('ready');
+      this._fire('mf-ready');
+    }
+
     _send(m) {
-      if (this._ready) { this._post(m); return; }
+      if (this._conn) { this._post(m); return; }
       if (typeof structuredClone === 'function') structuredClone(m); // throw now, not when the queue flushes
       this._queue.push(m);
     }
     _unsend(id) {
-      if (this._ready) return false;
+      if (this._conn) return false;
       var i = this._queue.findIndex((x) => x.t === 'call' && x.id === id);
       if (i > -1) this._queue.splice(i, 1);
       return true;
@@ -401,7 +421,7 @@
 
   /* ---------------- Child side: MatFrame.child ---------------- */
   var child = {
-    _ev: {}, _origins: [], _parentOrigin: null, _themeFns: [], _on: false,
+    _ev: {}, _origins: [], _parentOrigin: null, _themeFns: [], _on: false, _deferred: false, _readySent: false,
 
     /** Call this inside the embedded page. opts.parentOrigins (or parentOrigin): allowed parent origins. */
     init: function (opts) {
@@ -409,6 +429,7 @@
       if (child._on || global.parent === global) return child;
       child._on = true;
       child._origins = list(opts.parentOrigins != null ? opts.parentOrigins : opts.parentOrigin);
+      child._deferred = !!opts.deferReady && !child._readySent;
 
       global.addEventListener('message', function (e) {
         if (e.source !== global.parent) return;
@@ -449,13 +470,21 @@
         }
         global.addEventListener('load', report);
         measure();
-        child._post({ t: 'hello', lib: VERSION });
+        child._helloSent = true;
+        child._post(child._deferred && !child._readySent ? { t: 'hello', lib: VERSION, deferred: true } : { t: 'hello', lib: VERSION });
       };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
       return child;
     },
     /** Expose functions the parent can call. opts.origins limits which parent origins may call them. */
     expose: function (h, opts) { child._peer.expose(h, opts); return child; },
+    /** With init({ deferReady: true }): tell the parent the page is ready to be shown. */
+    ready: function () {
+      if (child._readySent) return child;
+      child._readySent = true;
+      if (child._helloSent && child._deferred) child._post({ t: 'ready' }); // otherwise the hello itself says ready
+      return child;
+    },
     call: function (method) { return child.request(method, Array.prototype.slice.call(arguments, 1)); },
     /** Like call(), with options: { signal: AbortSignal, timeout: ms }. Default timeout 10 s, 0 = none. */
     request: function (method, args, opts) { return child._peer.request(method, args, opts, 10000); },

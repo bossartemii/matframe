@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html><body>
+<script src="/matframe.js"></script>
+<mat-frame id="q" src="http://127.0.0.1:4174/tests/fixtures/deferred.html" handshake handshake-grace="500" sandbox="strict"></mat-frame>
+<script>
+  window.qEvents = [];
+  ['mf-connect', 'mf-ready', 'mf-error'].forEach(function (n) { document.getElementById('q').addEventListener(n, function () { qEvents.push(n); }); });
+</script>
+</body></html>

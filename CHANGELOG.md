@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5 — 2026-12-11
+
+- **Two-stage handshake:** `MatFrame.child.init({ deferReady: true })` says hello early and `MatFrame.child.ready()` shows the page later, so slow apps are never mistaken for blocked ones. New `mf-connect` event, `connected` property and `ready-timeout` attribute.
+- **Typed calls in TypeScript:** `MatFrameElement<ChildAPI, ParentAPI>` and `MatFrameChild<ParentAPI, ChildAPI>` check method names, arguments, results and handlers at compile time. Untyped code is unchanged. Type tests run in CI.
+- **Demo and README:** honest explanation of how blocked pages are detected, exact sandbox flags per preset with the same-origin warning, comparison with iframe-resizer and Penpal, install command up front.
+
 ## 0.1.4 — 2026-12-11
 
 Hardening after external code reviews.

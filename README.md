@@ -29,6 +29,21 @@ For static embedding (documentation frames, a third-party page you just display)
 | Security | Write `sandbox` by hand | `strict` / `standard` / `trusted` presets, origin allowlists per frame and per method |
 | Theme | Content knows nothing about the page | Light/dark theme synced into the child |
 
+## Compared with iframe-resizer and Penpal
+
+Today the same result usually takes [iframe-resizer](https://iframe-resizer.com) for height, [Penpal](https://github.com/Aaronius/penpal) for messaging, and your own loader and fallback.
+
+| Need | iframe-resizer + Penpal + custom code | MatFrame |
+|---|---|---|
+| Auto-height across origins | iframe-resizer (parent + child script) | Built in (child script) |
+| Promise RPC both ways | Penpal | Built in, with `AbortSignal` and per-call timeouts |
+| Blocked or silent page fallback | Write it yourself | Built in: Retry, Open in new tab, reason |
+| Lazy load, skeleton, state for CSS | Write it yourself | Built in |
+| Origin allowlists | Per connection | Per frame and per method |
+| License | iframe-resizer v5: GPL-3.0 or paid commercial license · Penpal: MIT | MIT |
+
+To be fair: iframe-resizer is far more mature (width resizing, many options, years in production), and Penpal also talks to workers and windows. If you need those, use them. MatFrame is for when you want one small MIT tag that handles the whole embed.
+
 ## Install
 
 **npm**
@@ -238,6 +253,7 @@ const quote = await frame.request('getQuote', [cartId], { signal: ctrl.signal, t
 | `handshake` | off | Wait for the child's `init()`; show the fallback if it never arrives. |
 | `timeout` | `10000` | Milliseconds to wait for the document to load before the fallback (reason `timeout`). |
 | `handshake-grace` | `2000` | With `handshake`: milliseconds after `load` to wait for `init()` before the fallback (reason `no-handshake`). |
+| `ready-timeout` | `15000` | When the child uses `init({ deferReady: true })`: milliseconds to wait for `MatFrame.child.ready()`. |
 | `sandbox` | `standard` | `strict`, `standard`, `trusted`, `none`, or a raw sandbox string. |
 | `origin` | `*` | One or more allowed child origins, space-separated. Messages from others are dropped. **Set it in production.** |
 | `theme` | — | Sent to the child; sets `data-theme` on its `<html>`. |
@@ -262,13 +278,15 @@ To use `origin`, the child needs `allow-same-origin` (use `trusted`). Without it
 - `emit(name, data)` — send an event to the child.
 - `reload()` — reload the content.
 - `state` — `idle`, `loading`, `ready` or `error` (also mirrored as an attribute).
-- `ready` — `true` after the child's handshake.
+- `ready` — `true` once the child is connected and ready (after `MatFrame.child.ready()` if it deferred).
+- `connected` — `true` as soon as the child said hello: calls already work.
 - `errorReason` — `timeout` or `no-handshake` while in the error state.
 - `contentWindow` — the inner iframe's window.
 
 **Child (`MatFrame.child`)**
 
-- `init({ parentOrigins })` — start: sends the handshake and reports the height. `parentOrigins` is an array or a single origin (`parentOrigin` also works).
+- `init({ parentOrigins, deferReady })` — start: sends the handshake and reports the height. `parentOrigins` is an array or a single origin (`parentOrigin` also works). With `deferReady: true` the frame stays on the skeleton until you call `ready()`.
+- `ready()` — with `deferReady`: the page is ready to be shown.
 - `expose({ name: fn }, { origins })`, `call(method, ...args)`, `request(method, args, { signal, timeout })`, `emit(name, data)`
 - `on(name, fn)` — receive events sent with the parent's `emit()`.
 - `onTheme(fn)` — run when the parent's `theme` changes.
@@ -313,7 +331,8 @@ All events bubble and cross shadow DOM.
 |---|---|
 | `mf-state` | `{ state }` |
 | `mf-load` | — |
-| `mf-ready` | — (handshake done) |
+| `mf-connect` | — (child said hello but deferred being ready; calls work) |
+| `mf-ready` | — (child connected and ready) |
 | `mf-resize` | `{ height }` |
 | `mf-message` | `{ name, data }` from the child's `emit()` |
 | `mf-error` | `{ message, reason }` — `reason` is `timeout` (never loaded), `no-handshake` (loaded, never answered) or `protocol` (incompatible MatFrame version in the child) |
@@ -335,6 +354,42 @@ Arguments and results are copied with structured clone: plain data, `Date`, `Map
 Default timeouts: 5 s for parent calls (`call-timeout`), 10 s for child calls. Override per call with `request(method, args, { timeout })`.
 
 The full message format is documented in [PROTOCOL.md](PROTOCOL.md). It is versioned: a parent and a child with incompatible protocol versions fail with reason `protocol` instead of half-working.
+
+### Slow apps: two-stage handshake
+
+`handshake` can't tell a blocked page from an app whose JavaScript is still loading: both are silent. If your child is a heavy app, load MatFrame early and say when you're ready:
+
+```html
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.min.js"></script>
+  <script>MatFrame.child.init({ parentOrigins: ['https://your-site.com'], deferReady: true });</script>
+</head>
+<!-- ...later, when your app has rendered: -->
+<script>MatFrame.child.ready();</script>
+```
+
+The parent stops the "blocked" timer as soon as the hello arrives (`mf-connect`), keeps the skeleton up, and shows the page on `ready()` (`mf-ready`). Calls already work in between. If `ready()` never comes, the fallback appears after `ready-timeout`.
+
+### TypeScript: typed calls
+
+Describe each side's API once; calls, arguments, results and handlers are checked at compile time. Types only, zero bytes at runtime.
+
+```ts
+import type { MatFrameElement, MatFrameChild } from 'matframe';
+
+interface ChildAPI  { getInfo(id: string): Promise<{ users: number }> }
+interface ParentAPI { save(data: { name: string }): void }
+
+const frame = document.querySelector('mat-frame') as MatFrameElement<ChildAPI, ParentAPI>;
+const info = await frame.call('getInfo', 'abc');     // info.users is a number
+frame.expose({ save(data) { console.log(data.name); } });
+// frame.call('getInfo', 42)                          // compile error
+
+const child = MatFrame.child as MatFrameChild<ParentAPI, ChildAPI>;
+child.expose({ getInfo: async (id) => ({ users: id.length }) }).init();
+```
+
+Without type arguments everything stays untyped, as before.
 
 ### Auto-height details
 
