@@ -15,10 +15,10 @@ namespace MatFrame;
  */
 final class MatFrame
 {
-    public const VERSION = '0.1.5';
+    public const VERSION = '0.1.6';
     public const CDN = 'https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.min.js';
 
-    private const FLAGS = ['auto-height', 'lazy', 'handshake'];
+    private const FLAGS = ['auto-height', 'lazy', 'handshake', 'debug'];
 
     /** <script> tag that loads the library. Pass your own URL to self-host it. */
     public static function script(?string $src = null): string
@@ -34,15 +34,36 @@ final class MatFrame
      */
     public static function tag(string $src, array $options = []): string
     {
-        $attrs = ['src' => $src] + $options;
-        return '<mat-frame' . self::attributes($attrs) . '></mat-frame>';
+        return self::element(['src' => $src] + $options);
     }
 
     /** Same as tag() but with inline HTML instead of a URL (srcdoc). */
     public static function inline(string $html, array $options = []): string
     {
-        $attrs = ['srcdoc' => $html] + $options;
-        return '<mat-frame' . self::attributes($attrs) . '></mat-frame>';
+        return self::element(['srcdoc' => $html] + $options);
+    }
+
+    /**
+     * Options that are not attributes:
+     *   'ssr'    => true  renders the skeleton in a declarative shadow root, visible before JavaScript runs
+     *   'height' => 240   reserves the initial height in px (no layout shift)
+     */
+    private static function element(array $attrs): string
+    {
+        $ssr = !empty($attrs['ssr']);
+        $height = $attrs['height'] ?? null;
+        unset($attrs['ssr'], $attrs['height']);
+        $html = '<mat-frame' . self::attributes($attrs);
+        if ($height !== null && $height !== false) {
+            $html .= ' style="height:' . max(0, (int) $height) . 'px"';
+        }
+        if (!$ssr) {
+            return $html . '></mat-frame>';
+        }
+        if (!class_exists(__NAMESPACE__ . '\\Shadow')) {
+            require_once __DIR__ . '/Shadow.php'; // without Composer's autoloader
+        }
+        return $html . ' state="loading"><template shadowrootmode="open">' . Shadow::HTML . '</template></mat-frame>';
     }
 
     /**

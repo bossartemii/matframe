@@ -5,7 +5,7 @@ export interface MatFrameVueProps {
   src?: string; srcdoc?: string;
   autoHeight?: boolean; lazy?: boolean; handshake?: boolean;
   minHeight?: number | string; maxHeight?: number | string; lazyMargin?: string;
-  timeout?: number; handshakeGrace?: number;
+  timeout?: number; handshakeGrace?: number; readyTimeout?: number; debug?: boolean;
   sandbox?: 'strict' | 'standard' | 'trusted' | 'none' | (string & {});
   origin?: string; theme?: string; callTimeout?: number;
   title?: string; allow?: string; referrerpolicy?: string;

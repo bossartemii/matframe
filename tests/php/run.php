@@ -32,6 +32,11 @@ check('tag: no raw <script> inside', substr_count($tag, '<script') === 0, $tag);
 $inline = MatFrame::inline('<p onclick="x()">hi</p>', ['sandbox' => 'strict']);
 check('inline: srcdoc is escaped', str_contains($inline, 'srcdoc="&lt;p onclick=&quot;x()&quot;&gt;hi&lt;/p&gt;"'), $inline);
 
+$ssr = MatFrame::tag('https://w.example.com', ['auto-height' => true, 'ssr' => true, 'height' => 240]);
+check('ssr: declarative shadow root with the skeleton', str_contains($ssr, '<template shadowrootmode="open"><style>') && str_contains($ssr, 'class="skel"'), $ssr);
+check('ssr: height reserved, ssr/height not leaked as attributes', str_contains($ssr, 'style="height:240px"') && !str_contains($ssr, ' ssr') && !str_contains($ssr, ' height='), $ssr);
+check('ssr off by default', !str_contains(MatFrame::tag('https://w.example.com'), '<template'));
+
 $child = MatFrame::child(['https://site.com', '</script><x>']);
 check('child: loads the library', str_starts_with($child, '<script src="https://cdn.jsdelivr.net/npm/matframe@'), $child);
 check('child: origins cannot break out of the script', substr_count($child, '</script>') === 2, $child);

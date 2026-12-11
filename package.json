@@ -1,6 +1,6 @@
 {
   "name": "matframe",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "An <iframe> wrapper for embeds you control: auto-height, cancellable Promise messaging, origin allowlists, lazy loading, fallback and theme sync. Works with React, Vue, Angular, PHP or plain HTML. Zero dependencies.",
   "main": "matframe.js",
   "browser": "matframe.js",
@@ -10,7 +10,14 @@
     "matframe.js",
     "matframe.min.js",
     "matframe.d.ts",
+    "server.mjs",
+    "server.d.ts",
+    "devtools.js",
+    "matframe.devtools.js",
+    "custom-elements.json",
+    "vscode.html-custom-data.json",
     "PROTOCOL.md",
+    "MIGRATING.md",
     "react",
     "vue",
     "llms.txt",
@@ -46,7 +53,14 @@
     "react",
     "vue",
     "angular",
-    "php"
+    "php",
+    "iframe-auto-height",
+    "auto-resize-iframe",
+    "react-iframe",
+    "iframe-resizer-alternative",
+    "micro-frontends",
+    "ssr",
+    "declarative-shadow-dom"
   ],
   "homepage": "https://bossartemii.github.io/matframe/",
   "repository": {
@@ -75,7 +89,15 @@
     "./matframe.js": "./matframe.js",
     "./package.json": "./package.json",
     "./min": "./matframe.min.js",
-    "./matframe.min.js": "./matframe.min.js"
+    "./matframe.min.js": "./matframe.min.js",
+    "./server": {
+      "types": "./server.d.ts",
+      "default": "./server.mjs"
+    },
+    "./devtools": "./devtools.js",
+    "./matframe.devtools.js": "./matframe.devtools.js",
+    "./custom-elements.json": "./custom-elements.json",
+    "./vscode.html-custom-data.json": "./vscode.html-custom-data.json"
   },
   "peerDependencies": {
     "react": ">=17",
@@ -95,5 +117,6 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "typescript": "^7.0.2"
-  }
+  },
+  "customElements": "custom-elements.json"
 }

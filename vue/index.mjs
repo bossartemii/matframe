@@ -4,12 +4,12 @@ import '../matframe.js';
 
 const ATTRS = {
   src: 'src', srcdoc: 'srcdoc', minHeight: 'min-height', maxHeight: 'max-height',
-  lazyMargin: 'lazy-margin', timeout: 'timeout', handshakeGrace: 'handshake-grace',
+  lazyMargin: 'lazy-margin', timeout: 'timeout', handshakeGrace: 'handshake-grace', readyTimeout: 'ready-timeout',
   sandbox: 'sandbox', origin: 'origin', theme: 'theme', callTimeout: 'call-timeout',
   title: 'title', allow: 'allow', referrerpolicy: 'referrerpolicy'
 };
-const FLAGS = { autoHeight: 'auto-height', lazy: 'lazy', handshake: 'handshake' };
-const EVENTS = { 'mf-state': 'state', 'mf-load': 'load', 'mf-ready': 'ready', 'mf-resize': 'resize', 'mf-message': 'message', 'mf-error': 'error' };
+const FLAGS = { autoHeight: 'auto-height', lazy: 'lazy', handshake: 'handshake', debug: 'debug' };
+const EVENTS = { 'mf-state': 'state', 'mf-load': 'load', 'mf-ready': 'ready', 'mf-resize': 'resize', 'mf-message': 'message', 'mf-error': 'error', 'mf-connect': 'connect', 'mf-resize-loop': 'resize-loop', 'mf-trace': 'trace' };
 
 const props = {};
 for (const k in ATTRS) props[k] = { type: [String, Number], default: undefined };

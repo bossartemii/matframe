@@ -6,15 +6,16 @@ import '../matframe.js';
 // React prop -> mat-frame attribute
 const ATTRS = {
   src: 'src', srcDoc: 'srcdoc', minHeight: 'min-height', maxHeight: 'max-height',
-  lazyMargin: 'lazy-margin', timeout: 'timeout', handshakeGrace: 'handshake-grace',
+  lazyMargin: 'lazy-margin', timeout: 'timeout', handshakeGrace: 'handshake-grace', readyTimeout: 'ready-timeout',
   sandbox: 'sandbox', origin: 'origin', theme: 'theme', callTimeout: 'call-timeout',
   title: 'title', allow: 'allow', referrerPolicy: 'referrerpolicy', id: 'id'
 };
-const FLAGS = { autoHeight: 'auto-height', lazy: 'lazy', handshake: 'handshake' };
+const FLAGS = { autoHeight: 'auto-height', lazy: 'lazy', handshake: 'handshake', debug: 'debug' };
 // React prop -> mat-frame event
 const EVENTS = {
   onStateChange: 'mf-state', onLoad: 'mf-load', onReady: 'mf-ready',
-  onResize: 'mf-resize', onMessage: 'mf-message', onError: 'mf-error'
+  onResize: 'mf-resize', onMessage: 'mf-message', onError: 'mf-error',
+  onConnect: 'mf-connect', onResizeLoop: 'mf-resize-loop', onTrace: 'mf-trace'
 };
 
 export const MatFrame = React.forwardRef(function MatFrame(props, ref) {

@@ -1,4 +1,4 @@
-// Type definitions for MatFrame 0.1.5
+// Type definitions for MatFrame 0.1.6
 export type MatFrameState = 'idle' | 'loading' | 'ready' | 'error';
 export type MatFrameErrorReason = 'timeout' | 'no-handshake' | 'protocol';
 
@@ -7,6 +7,16 @@ export interface MatFrameRemoteError extends Error {
   code?: string | number;
   data?: unknown;
   remote: true;
+}
+
+/** With the debug attribute: one protocol message (see matframe/devtools). */
+export interface MatFrameTrace {
+  dir: 'in' | 'out' | 'queue' | 'drop';
+  type: string;
+  message: unknown;
+  origin: string | null;
+  reason: string | null;
+  time: number;
 }
 
 export interface RequestOptions {
@@ -99,6 +109,8 @@ export interface MatFrameChild<Remote = undefined, Local = undefined> {
 export interface MatFrameGlobal {
   version: string;
   protocol: number;
+  /** Shadow root markup, used for server rendering. */
+  shadowHTML(): string;
   Element: { new (): MatFrameElement };
   child: MatFrameChild;
   sandbox: Record<'strict' | 'standard' | 'trusted', string>;
@@ -118,6 +130,7 @@ declare global {
     'mf-error': CustomEvent<{ message: string; reason: MatFrameErrorReason }>;
     'mf-resize-loop': CustomEvent<{ height: number }>;
     'mf-connect': CustomEvent<{}>;
+    'mf-trace': CustomEvent<MatFrameTrace>;
   }
 }
 

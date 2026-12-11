@@ -1,0 +1,111 @@
+{
+  "version": 1.1,
+  "tags": [
+    {
+      "name": "mat-frame",
+      "description": "An <iframe> wrapper for embeds you control: auto-height, cancellable Promise RPC, origin allowlists, lazy loading, fallback and theme sync.",
+      "attributes": [
+        {
+          "name": "src",
+          "description": "URL to load, as on <iframe>. Changing it reloads."
+        },
+        {
+          "name": "srcdoc",
+          "description": "Inline HTML to load instead of src."
+        },
+        {
+          "name": "auto-height",
+          "description": "Resize to the content height (grows and shrinks).",
+          "valueSet": "v"
+        },
+        {
+          "name": "min-height",
+          "description": "Lower limit for auto-height, in px."
+        },
+        {
+          "name": "max-height",
+          "description": "Upper limit for auto-height, in px."
+        },
+        {
+          "name": "lazy",
+          "description": "Start loading when the frame is near the viewport.",
+          "valueSet": "v"
+        },
+        {
+          "name": "lazy-margin",
+          "description": "How early lazy loading starts. Default: 200px."
+        },
+        {
+          "name": "handshake",
+          "description": "Wait for the child to call MatFrame.child.init(); show the fallback if it never does.",
+          "valueSet": "v"
+        },
+        {
+          "name": "timeout",
+          "description": "Milliseconds to wait for the document to load (fallback reason \"timeout\"). Default: 10000."
+        },
+        {
+          "name": "handshake-grace",
+          "description": "With handshake: milliseconds after load to wait for the child (fallback reason \"no-handshake\"). Default: 2000."
+        },
+        {
+          "name": "ready-timeout",
+          "description": "With init({ deferReady: true }): milliseconds to wait for MatFrame.child.ready(). Default: 15000."
+        },
+        {
+          "name": "sandbox",
+          "description": "Sandbox preset or raw sandbox flags. Default: standard.",
+          "values": [
+            {
+              "name": "strict"
+            },
+            {
+              "name": "standard"
+            },
+            {
+              "name": "trusted"
+            },
+            {
+              "name": "none"
+            }
+          ]
+        },
+        {
+          "name": "origin",
+          "description": "Allowed child origins, space-separated. Set it in production (with sandbox=\"trusted\")."
+        },
+        {
+          "name": "theme",
+          "description": "Sent to the child as data-theme on its <html>."
+        },
+        {
+          "name": "call-timeout",
+          "description": "Default milliseconds before call() / request() rejects. Default: 5000."
+        },
+        {
+          "name": "title",
+          "description": "Accessible title of the inner iframe."
+        },
+        {
+          "name": "allow",
+          "description": "Permissions policy of the inner iframe."
+        },
+        {
+          "name": "referrerpolicy",
+          "description": "Referrer policy of the inner iframe. Default: strict-origin-when-cross-origin."
+        },
+        {
+          "name": "debug",
+          "description": "Report every protocol message as an mf-trace event (shown by matframe/devtools).",
+          "valueSet": "v"
+        }
+      ],
+      "references": [
+        {
+          "name": "Documentation",
+          "url": "https://github.com/bossartemii/matframe#readme"
+        }
+      ]
+    }
+  ]
+}

@@ -46,7 +46,7 @@ test('emits events, reports the initial state, registers handlers and cleans up'
 });
 
 test('declares all events and the plugin registers the component', () => {
-  assert.deepEqual(MatFrame.emits, ['state', 'load', 'ready', 'resize', 'message', 'error']);
+  assert.deepEqual(MatFrame.emits, ['state', 'load', 'ready', 'resize', 'message', 'error', 'connect', 'resize-loop', 'trace']);
   let name; MatFramePlugin.install({ component: (n) => { name = n; } });
   assert.equal(name, 'MatFrame');
 });

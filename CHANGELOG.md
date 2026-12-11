@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.6 — 2026-12-11
+
+- **Server rendering:** `import { renderMatFrame } from 'matframe/server'` and PHP `'ssr' => true` render a declarative shadow root, so the skeleton and height are there before JavaScript. The element adopts it on upgrade.
+- **Devtools overlay:** add `debug` to a frame and load `matframe/devtools` to see every message in and out, queued calls and dropped messages with the reason. New `mf-trace` event.
+- **One schema for the public surface:** generates `custom-elements.json` and VS Code HTML data; a test fails if the core, a wrapper, PHP or the types miss an attribute or event (it immediately caught a missing `mf-trace` type).
+- **Fixes:** loading the library in ESM-transformed server code no longer crashes (it touched `this`); non-ASCII text is escaped so it survives servers that don't declare UTF-8.
+- React/Vue: `debug`, `readyTimeout`, `onConnect`, `onResizeLoop`, `onTrace`.
+- `MIGRATING.md`: option-by-option guide from iframe-resizer, with what MatFrame doesn't do.
+- README: every claim links to the test that proves it.
+
 ## 0.1.5 — 2026-12-11
 
 - **Two-stage handshake:** `MatFrame.child.init({ deferReady: true })` says hello early and `MatFrame.child.ready()` shows the page later, so slow apps are never mistaken for blocked ones. New `mf-connect` event, `connected` property and `ready-timeout` attribute.

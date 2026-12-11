@@ -2,7 +2,7 @@
 
 **Un wrapper di `<iframe>` per i contenuti incorporati che controlli.** Un solo tag, `<mat-frame>`, che si adatta all'altezza del contenuto, comunica con la pagina tramite Promise annullabili e non si rompe mai in silenzio.
 
-Zero dipendenze · circa 5 KB compresso · funziona con React, Vue, Angular, PHP, Svelte o HTML puro.
+Zero dipendenze · circa 5,5 KB compresso · funziona con React, Vue, Angular, PHP, Svelte o HTML puro.
 
 🇬🇧 [English](README.md) · ▶️ [Demo dal vivo](https://bossartemii.github.io/matframe/)
 

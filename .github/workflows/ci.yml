@@ -21,7 +21,7 @@ jobs:
       - name: Build
         run: npm run build
       - name: Built files are committed and up to date
-        run: git diff --exit-code -- matframe.min.js docs/index.html
+        run: git diff --exit-code -- matframe.min.js matframe.devtools.js docs/index.html php/src/Shadow.php custom-elements.json vscode.html-custom-data.json
       - run: npx playwright install --with-deps chromium
       - name: Type tests
         run: npm run test:types

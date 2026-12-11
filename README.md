@@ -2,7 +2,7 @@
 
 **An `<iframe>` wrapper for embeds you control.** One tag, `<mat-frame>`, that sizes itself to its content, talks to the page with cancellable Promises, and never fails silently.
 
-[![npm](https://img.shields.io/npm/v/matframe)](https://www.npmjs.com/package/matframe) [![CI](https://github.com/bossartemii/matframe/actions/workflows/ci.yml/badge.svg)](https://github.com/bossartemii/matframe/actions/workflows/ci.yml) [![size](https://img.shields.io/bundlephobia/minzip/matframe)](https://bundlephobia.com/package/matframe) · Zero dependencies · ~5 KB gzipped · works with React, Vue, Angular, PHP, Svelte or plain HTML.
+[![npm](https://img.shields.io/npm/v/matframe)](https://www.npmjs.com/package/matframe) [![CI](https://github.com/bossartemii/matframe/actions/workflows/ci.yml/badge.svg)](https://github.com/bossartemii/matframe/actions/workflows/ci.yml) [![size](https://img.shields.io/bundlephobia/minzip/matframe)](https://bundlephobia.com/package/matframe) · Zero dependencies · ~5.5 KB gzipped · works with React, Vue, Angular, PHP, Svelte or plain HTML.
 
 🇮🇹 [Leggi in italiano](README.it.md) · ▶️ [Live demo](https://bossartemii.github.io/matframe/)
 
@@ -18,6 +18,28 @@
 - **Trust boundaries per method.** `expose({ savePayment }, { origins: ['https://checkout.example.com'] })` instead of trusting the whole iframe.
 - **Fails loudly, not silently.** A versioned wire protocol ([PROTOCOL.md](PROTOCOL.md)), a fallback with a reason (`timeout`, `no-handshake`, `protocol`) and a guard that stops `100vh` resize loops.
 - **MIT, one file, tested across two real origins** in CI, with React, Vue, Angular and PHP support and [rule files for AI coding tools](integrations).
+
+## Every claim is tested
+
+Each line below is a browser test that runs on every push, across two real origins, against the source build, the minified build and both mixed together.
+
+| Claim | Test |
+|---|---|
+| Auto-height grows **and shrinks**, across origins | [`auto-height follows the content`](https://github.com/bossartemii/matframe/blob/main/tests/e2e/core.spec.mjs), [`auto-height also shrinks`](https://github.com/bossartemii/matframe/blob/main/tests/e2e/core.spec.mjs) |
+| Abort in the parent cancels the child's handler | [`parent can abort a call and the child handler sees it`](https://github.com/bossartemii/matframe/blob/main/tests/e2e/core.spec.mjs) |
+| Abort in the child cancels the parent's handler | [`child can abort a call to the parent`](https://github.com/bossartemii/matframe/blob/main/tests/e2e/core.spec.mjs) |
+| Per-method origin allowlists are enforced | [`child can call the parent, per-method origins are enforced`](https://github.com/bossartemii/matframe/blob/main/tests/e2e/core.spec.mjs) |
+| Errors keep name, code and data | [`errors keep name, message, code and data`](https://github.com/bossartemii/matframe/blob/main/tests/e2e/core.spec.mjs) |
+| Non-cloneable values fail fast instead of hanging | [`values that cannot be cloned reject clearly`](https://github.com/bossartemii/matframe/blob/main/tests/e2e/core.spec.mjs) |
+| Slow, silent and X-Frame-Options-blocked pages get the right fallback | [`fallback reasons: slow vs loaded-but-silent vs blocked`](https://github.com/bossartemii/matframe/blob/main/tests/e2e/core.spec.mjs) |
+| A slow app is not mistaken for a blocked one | [`two-stage handshake`](https://github.com/bossartemii/matframe/blob/main/tests/e2e/core.spec.mjs) |
+| A 100vh feedback loop is stopped | [`a 100vh feedback loop is stopped`](https://github.com/bossartemii/matframe/blob/main/tests/e2e/core.spec.mjs) |
+| An incompatible protocol fails loudly | [`an incompatible child protocol fails loudly`](https://github.com/bossartemii/matframe/blob/main/tests/e2e/core.spec.mjs) |
+| Server-rendered skeleton shows before JavaScript | [`skeleton and height are there before JavaScript`](https://github.com/bossartemii/matframe/blob/main/tests/e2e/extras.spec.mjs) |
+| React props, events, ref and SSR | [`react.spec.mjs`](https://github.com/bossartemii/matframe/blob/main/tests/e2e/react.spec.mjs), [`react-ssr.test.mjs`](https://github.com/bossartemii/matframe/blob/main/tests/unit/react-ssr.test.mjs) |
+| Typed calls reject wrong names and arguments | [`types/check.ts`](https://github.com/bossartemii/matframe/blob/main/tests/types/check.ts) |
+| Core, wrappers, PHP and docs never drift apart | [`schema.test.mjs`](https://github.com/bossartemii/matframe/blob/main/tests/unit/schema.test.mjs) |
+| PHP output is escaped | [`php/run.php`](https://github.com/bossartemii/matframe/blob/main/tests/php/run.php) |
 
 ## When to use it (and when not)
 
@@ -48,6 +70,8 @@ Today the same result usually takes [iframe-resizer](https://iframe-resizer.com)
 | Lazy load, skeleton, state for CSS | Write it yourself | Built in |
 | Origin allowlists | Per connection | Per frame and per method |
 | License | iframe-resizer v5: GPL-3.0 or paid commercial license · Penpal: MIT | MIT |
+
+Migrating? See [MIGRATING.md](MIGRATING.md) for an option-by-option mapping and an honest list of what MatFrame doesn't do.
 
 To be fair: iframe-resizer is far more mature (width resizing, many options, years in production), and Penpal also talks to workers and windows. If you need those, use them. MatFrame is for when you want one small MIT tag that handles the whole embed.
 
@@ -212,7 +236,29 @@ Every value is escaped. `true` prints a bare attribute, `false` and `null` leave
 
 ### Svelte, Solid, Astro, plain HTML
 
-Use the tag directly after `import 'matframe'` (or the CDN script): these frameworks pass attributes and DOM events to custom elements natively.
+These frameworks pass attributes and DOM events to custom elements natively, so no wrapper is needed:
+
+```svelte
+<!-- Svelte 5 -->
+<script> import 'matframe'; </script>
+<mat-frame src={url} auto-height onmf-ready={() => console.log('ready')}></mat-frame>
+```
+
+```jsx
+// Solid
+import 'matframe';
+// Solid sets properties on custom elements by default; MatFrame reads attributes, so use attr:
+<mat-frame attr:src={url} attr:auto-height="" on:mf-ready={() => console.log('ready')} />
+```
+
+```astro
+---
+// Astro: server-render the skeleton, hydrate in the browser
+import { renderMatFrame } from 'matframe/server';
+---
+<Fragment set:html={renderMatFrame({ src: url, autoHeight: true, height: 240 })} />
+<script>import 'matframe';</script>
+```
 
 ## Recipes
 
@@ -397,6 +443,41 @@ child.expose({ getInfo: async (id) => ({ users: id.length }) }).init();
 ```
 
 Without type arguments everything stays untyped, as before.
+
+### Server rendering (no blank space before JavaScript)
+
+Render the frame on the server with a declarative shadow root: the skeleton is drawn and the height reserved before any JavaScript runs, then the element takes over.
+
+```js
+import { renderMatFrame } from 'matframe/server';
+
+const html = renderMatFrame({ src: 'https://widget.example.com', autoHeight: true, lazy: true, height: 240 });
+```
+
+Works in Node, Deno, Bun and edge runtimes, with any template engine. In PHP: `MatFrame::tag($url, ['auto-height' => true, 'ssr' => true, 'height' => 240])`. Both produce byte-identical skeletons (checked by a test).
+
+### Devtools: see the protocol live
+
+Add `debug` to a frame and load the overlay in development:
+
+```html
+<mat-frame debug src="..."></mat-frame>
+<script src="https://cdn.jsdelivr.net/npm/matframe@0.1/matframe.devtools.js"></script>
+<!-- or: import 'matframe/devtools' -->
+```
+
+A panel lists every message in and out, queued calls, **dropped messages with the reason** (wrong origin, wrong protocol), state changes and fallbacks. Click a row for the full message. Frames without `debug` stay silent, and the overlay is a separate file, so it never ships to production by accident. Without the overlay, `debug` frames fire `mf-trace` events you can log yourself.
+
+### Editor support
+
+The package ships a [Custom Elements Manifest](https://custom-elements-manifest.open-wc.org/) (`custom-elements.json`) that Storybook, documentation tools and framework wrapper generators read, and VS Code HTML data for autocomplete of `<mat-frame>` attributes:
+
+```json
+// .vscode/settings.json
+{ "html.customData": ["./node_modules/matframe/vscode.html-custom-data.json"] }
+```
+
+Both are generated from one schema, and a test fails if the core, a wrapper, the PHP helper or the types miss an attribute or event.
 
 ### Auto-height details
 

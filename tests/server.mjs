@@ -6,13 +6,22 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json' };
 
 function serve(port) {
   createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/slow') {
       setTimeout(() => { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end('late'); }, 8000);
+      return;
+    }
+    if (url.pathname === '/ssr') {
+      // Server-rendered <mat-frame> with no MatFrame script: the test adds it later.
+      const { renderMatFrame } = await import('../server.mjs');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<!DOCTYPE html><html><body>' + renderMatFrame({
+        id: 's', src: 'http://127.0.0.1:4174/tests/fixtures/child.html', autoHeight: true, handshake: true, sandbox: 'trusted', height: 240
+      }) + '</body></html>');
       return;
     }
     if (url.pathname === '/xfo') {

@@ -1,4 +1,4 @@
-/*! MatFrame v0.1.5 — an <iframe> wrapper for embeds you control. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
+/*! MatFrame v0.1.6 — an <iframe> wrapper for embeds you control. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
 (function (global) {
   'use strict';
 
@@ -9,12 +9,12 @@
   };
   var seq = 0;
   var PROTOCOL = 1; // wire format version, see PROTOCOL.md
-  var VERSION = '0.1.5';
+  var VERSION = '0.1.6';
 
   /* UI and error strings. Override any of them: MatFrame.strings.retry = 'Riprova' */
   var T = {
     retry: 'Retry',
-    open: 'Open in new tab ↗',
+    open: 'Open in new tab \u2197',
     noReply: 'The content loaded but never answered. It may block embedding or not use MatFrame.',
     slow: 'The content is taking too long to load.',
     removed: 'MatFrame was removed from the page',
@@ -165,6 +165,10 @@
     '@media (prefers-reduced-motion:reduce){.skel{animation:none}:host,iframe{transition:none}}'
   ].join('');
 
+  var SHADOW = '<style>' + CSS + '</style><div class="wrap"><div class="skel" part="skeleton"></div>' +
+    '<div class="err" part="error"><p class="msg"></p><div class="row"><button class="retry" type="button"></button>' +
+    '<a class="open" target="_blank" rel="noopener"></a></div></div></div>';
+
   /* ---------------- Parent side: <mat-frame> ---------------- */
   var Base = global.HTMLElement || function () {};
 
@@ -173,10 +177,9 @@
 
     constructor() {
       super();
-      this._root = this.attachShadow({ mode: 'open' });
-      this._root.innerHTML = '<style>' + CSS + '</style><div class="wrap"><div class="skel" part="skeleton"></div>' +
-        '<div class="err" part="error"><p class="msg"></p><div class="row"><button class="retry" type="button"></button>' +
-        '<a class="open" target="_blank" rel="noopener"></a></div></div></div>';
+      // Reuse a declarative shadow root rendered on the server (see matframe/server), else create one.
+      this._root = this.shadowRoot || this.attachShadow({ mode: 'open' });
+      this._root.innerHTML = SHADOW;
       this._wrap = this._root.querySelector('.wrap');
       this._root.querySelector('.retry').addEventListener('click', () => this.reload());
       this._frame = null;
@@ -314,13 +317,15 @@
       if (!this._frame || e.source !== this._frame.contentWindow) return;
       var m = e.data;
       if (!m || m.__mf !== 1) return;
-      if (!allowed(this._origins(), e.origin)) return;
+      if (!allowed(this._origins(), e.origin)) { this._trace('drop', m, e.origin, 'origin not allowed'); return; }
       if ((m.v || 1) !== PROTOCOL) {
+        this._trace('drop', m, e.origin, 'protocol ' + m.v);
         if (!this._warnedV && global.console) { this._warnedV = true; console.warn('[MatFrame] ' + T.protocol + ' Parent protocol ' + PROTOCOL + ', child ' + m.v + '.'); }
         if (m.t === 'hello') { clearTimeout(this._timer); this._fail(T.protocol, 'protocol'); }
         return;
       }
       this._childOrigin = e.origin;
+      this._trace('in', m, e.origin);
 
       switch (m.t) {
         case 'hello':
@@ -361,6 +366,7 @@
       if (this._conn) { this._post(m); return; }
       if (typeof structuredClone === 'function') structuredClone(m); // throw now, not when the queue flushes
       this._queue.push(m);
+      this._trace('queue', m, null);
     }
     _unsend(id) {
       if (this._conn) return false;
@@ -377,6 +383,13 @@
       m.__mf = 1;
       m.v = PROTOCOL;
       w.postMessage(m, to);
+      this._trace('out', m, to);
+    }
+
+    /* With the debug attribute, every protocol message is reported as an mf-trace event (see matframe/devtools). */
+    _trace(dir, m, origin, reason) {
+      if (!this.hasAttribute('debug')) return;
+      this._fire('mf-trace', { dir: dir, type: m.t, message: m, origin: origin, reason: reason || null, time: Date.now() });
     }
 
     _setHeight(h) {
@@ -506,6 +519,6 @@
   if (global.customElements && !global.customElements.get('mat-frame')) {
     global.customElements.define('mat-frame', MatFrameElement);
   }
-  global.MatFrame = { version: VERSION, protocol: PROTOCOL, Element: MatFrameElement, child: child, sandbox: SANDBOX, strings: T };
+  global.MatFrame = { version: VERSION, protocol: PROTOCOL, shadowHTML: function () { return SHADOW; }, Element: MatFrameElement, child: child, sandbox: SANDBOX, strings: T };
   if (typeof module === 'object' && module.exports) module.exports = global.MatFrame;
-})(typeof window !== 'undefined' ? window : this);
+})(typeof window !== 'undefined' ? window : {}); // on the server: a private object, no globals touched

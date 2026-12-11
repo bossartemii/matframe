@@ -12,6 +12,9 @@ export interface MatFrameProps {
   lazyMargin?: string;
   timeout?: number;
   handshakeGrace?: number;
+  readyTimeout?: number;
+  /** Report every protocol message as mf-trace (see matframe/devtools). */
+  debug?: boolean;
   sandbox?: 'strict' | 'standard' | 'trusted' | 'none' | (string & {});
   origin?: string;
   theme?: string;
@@ -32,6 +35,9 @@ export interface MatFrameProps {
   onResize?: (detail: { height: number }, event: CustomEvent) => void;
   onMessage?: (detail: { name: string; data: unknown }, event: CustomEvent) => void;
   onError?: (detail: { message: string; reason: MatFrameErrorReason }, event: CustomEvent) => void;
+  onConnect?: (detail: {}, event: CustomEvent) => void;
+  onResizeLoop?: (detail: { height: number }, event: CustomEvent) => void;
+  onTrace?: (detail: { dir: 'in' | 'out' | 'queue' | 'drop'; type: string; message: unknown; origin: string | null; reason: string | null; time: number }, event: CustomEvent) => void;
 }
 
 export declare const MatFrame: React.ForwardRefExoticComponent<MatFrameProps & React.RefAttributes<MatFrameElement>>;
