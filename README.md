@@ -12,6 +12,13 @@
 <mat-frame src="https://widget.example.com" auto-height lazy handshake></mat-frame>
 ```
 
+**What you rarely find elsewhere**
+
+- **Cancellation across the frame.** Abort a call in the parent and the child's handler sees `this.signal` abort, so it can cancel its own `fetch()`.
+- **Trust boundaries per method.** `expose({ savePayment }, { origins: ['https://checkout.example.com'] })` instead of trusting the whole iframe.
+- **Fails loudly, not silently.** A versioned wire protocol ([PROTOCOL.md](PROTOCOL.md)), a fallback with a reason (`timeout`, `no-handshake`, `protocol`) and a guard that stops `100vh` resize loops.
+- **MIT, one file, tested across two real origins** in CI, with React, Vue, Angular and PHP support and [rule files for AI coding tools](integrations).
+
 ## When to use it (and when not)
 
 Use MatFrame for embeds where you control or integrate with both sides: widgets, previews, dashboards, checkout or chat panels. That's where you keep rewriting height syncing, postMessage glue and a fallback state.
