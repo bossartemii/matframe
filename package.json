@@ -1,6 +1,6 @@
 {
   "name": "matframe",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "An <iframe> wrapper for embeds you control: auto-height, cancellable Promise messaging, origin allowlists, lazy loading, fallback and theme sync. Works with React, Vue, Angular, PHP or plain HTML. Zero dependencies.",
   "main": "matframe.js",
   "browser": "matframe.js",
@@ -10,6 +10,7 @@
     "matframe.js",
     "matframe.min.js",
     "matframe.d.ts",
+    "PROTOCOL.md",
     "react",
     "vue",
     "llms.txt",

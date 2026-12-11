@@ -1,4 +1,4 @@
-/*! MatFrame v0.1.3 — an <iframe> wrapper for embeds you control. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
+/*! MatFrame v0.1.4 — an <iframe> wrapper for embeds you control. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
 (function (global) {
   'use strict';
 
@@ -8,6 +8,8 @@
     trusted: 'allow-scripts allow-forms allow-popups allow-modals allow-same-origin allow-downloads'
   };
   var seq = 0;
+  var PROTOCOL = 1; // wire format version, see PROTOCOL.md
+  var VERSION = '0.1.4';
 
   /* UI and error strings. Override any of them: MatFrame.strings.retry = 'Riprova' */
   var T = {
@@ -22,7 +24,9 @@
     originDenied: 'Origin not allowed to call',
     notExposedParent: 'Method not exposed by the parent:',
     notExposedChild: 'Method not exposed by the child:',
-    title: 'Embedded content'
+    title: 'Embedded content',
+    protocol: 'The embedded page uses an incompatible MatFrame version.',
+    notCloneable: 'Could not send a value that cannot be cloned (functions, DOM nodes, class instances):'
   };
 
   /* ---------------- Helpers ---------------- */
@@ -33,6 +37,30 @@
     return !origins.length || origins.indexOf('*') > -1 || origins.indexOf(origin) > -1;
   }
   function target(origin) { return origin && origin !== 'null' ? origin : '*'; }
+
+  /* Errors do not survive structured clone, so they travel as a plain envelope. */
+  function toWireError(e) {
+    var out = { name: 'Error', message: String(e) };
+    if (e && typeof e === 'object') {
+      out.name = String(e.name || 'Error');
+      out.message = String(e.message != null ? e.message : e);
+      if (typeof e.code === 'string' || typeof e.code === 'number') out.code = e.code;
+      if (e.data !== undefined) {
+        try { out.data = typeof structuredClone === 'function' ? structuredClone(e.data) : JSON.parse(JSON.stringify(e.data)); }
+        catch (x) { /* not cloneable: leave it out */ }
+      }
+    }
+    return out;
+  }
+  function fromWireError(w) {
+    if (typeof w === 'string') return new Error(w); // older peers sent only the message
+    var e = new Error(w.message);
+    e.name = w.name || 'Error';
+    if (w.code !== undefined) e.code = w.code;
+    if (w.data !== undefined) e.data = w.data;
+    e.remote = true;
+    return e;
+  }
   function abortError(msg) {
     try { return new DOMException(msg, 'AbortError'); }
     catch (e) { var err = new Error(msg); err.name = 'AbortError'; return err; }
@@ -78,13 +106,14 @@
       });
       if (ms > 0 && isFinite(ms)) timer = setTimeout(function () { cancel(new Error(T.timeout + ' ' + label)); }, ms);
       if (signal) signal.addEventListener('abort', onAbort);
-      self.send({ t: 'call', id: id, method: method, args: args || [] });
+      try { self.send({ t: 'call', id: id, method: method, args: args || [] }); }
+      catch (x) { cleanup(); self.unsend(id); var err = new Error(T.notCloneable + ' arguments of ' + label); err.name = 'DataCloneError'; reject(err); }
     });
   };
   Peer.prototype.onResult = function (m) {
     var p = this.pending.get(m.id);
     if (!p) return; // already aborted or timed out
-    if (m.error) p.reject(new Error(m.error)); else p.resolve(m.value);
+    if (m.error) p.reject(fromWireError(m.error)); else p.resolve(m.value);
   };
   Peer.prototype.onCall = function (m, origin, ctx) {
     var self = this;
@@ -98,11 +127,12 @@
       for (var k in ctx) context[k] = ctx[k];
       return h.fn.apply(context, m.args || []);
     }).then(function (v) { return { value: v }; },
-            function (e) { return { error: String((e && e.message) || e) }; })
+            function (e) { return { error: toWireError(e) }; })
       .then(function (r) {
         self.incoming.delete(m.id);
         if (ctl && ctl.signal.aborted) return; // the caller no longer wants it
-        self.send({ t: 'result', id: m.id, value: r.value, error: r.error });
+        try { self.send({ t: 'result', id: m.id, value: r.value, error: r.error }); }
+        catch (x) { self.send({ t: 'result', id: m.id, error: { name: 'DataCloneError', message: T.notCloneable + ' result of "' + m.method + '"' } }); }
       });
   };
   Peer.prototype.onCancel = function (m) {
@@ -209,6 +239,8 @@
       this._ready = false;
       this._queue = [];
       this._childOrigin = null;
+      this._frozen = false;
+      this._run = null;
       this._peer.rejectAll(T.reloaded);
       this._root.querySelector('.retry').textContent = T.retry;
       this._root.querySelector('.open').textContent = T.open;
@@ -279,6 +311,11 @@
       var m = e.data;
       if (!m || m.__mf !== 1) return;
       if (!allowed(this._origins(), e.origin)) return;
+      if ((m.v || 1) !== PROTOCOL) {
+        if (!this._warnedV && global.console) { this._warnedV = true; console.warn('[MatFrame] ' + T.protocol + ' Parent protocol ' + PROTOCOL + ', child ' + m.v + '.'); }
+        if (m.t === 'hello') { clearTimeout(this._timer); this._fail(T.protocol, 'protocol'); }
+        return;
+      }
       this._childOrigin = e.origin;
 
       switch (m.t) {
@@ -300,7 +337,11 @@
       }
     }
 
-    _send(m) { if (this._ready) this._post(m); else this._queue.push(m); }
+    _send(m) {
+      if (this._ready) { this._post(m); return; }
+      if (typeof structuredClone === 'function') structuredClone(m); // throw now, not when the queue flushes
+      this._queue.push(m);
+    }
     _unsend(id) {
       if (this._ready) return false;
       var i = this._queue.findIndex((x) => x.t === 'call' && x.id === id);
@@ -314,11 +355,27 @@
       var to = this._childOrigin ? target(this._childOrigin)
         : (o.length === 1 && o[0] !== '*' ? o[0] : '*');
       m.__mf = 1;
+      m.v = PROTOCOL;
       w.postMessage(m, to);
     }
 
     _setHeight(h) {
+      if (this._frozen) return;
       h = Math.ceil(+h || 0);
+      // Feedback-loop guard: content sized to the frame (100vh + margin) grows forever.
+      // A long, uninterrupted run of growth far beyond the screen stops auto-height with a warning.
+      var now = Date.now();
+      if (h > (this._h || 0)) {
+        if (!this._run || now - this._run.t > 1000) this._run = { steps: 0, from: this._h || 0 };
+        this._run.steps++; this._run.t = now;
+        var limit = 3 * (global.innerHeight || 800);
+        if (!this.hasAttribute('max-height') && this._run.steps >= 40 && h - this._run.from > limit) {
+          this._frozen = true;
+          if (global.console) console.warn('[MatFrame] auto-height stopped: the embedded page keeps growing with the frame (often height: 100vh plus a margin). Fix the child CSS or set max-height.');
+          this._fire('mf-resize-loop', { height: this._h });
+          return;
+        }
+      } else this._run = null;
       var min = +this.getAttribute('min-height') || 0;
       var max = +this.getAttribute('max-height') || Infinity;
       h = Math.max(min, Math.min(max, h));
@@ -358,6 +415,10 @@
         var m = e.data;
         if (!m || m.__mf !== 1) return;
         if (!allowed(child._origins, e.origin)) return;
+        if ((m.v || 1) !== PROTOCOL) {
+          if (!child._warnedV && global.console) { child._warnedV = true; console.warn('[MatFrame] ' + T.protocol + ' Child protocol ' + PROTOCOL + ', parent ' + m.v + '.'); }
+          return;
+        }
         child._parentOrigin = e.origin;
         if (m.t === 'theme') {
           if (m.theme) document.documentElement.dataset.theme = m.theme;
@@ -369,8 +430,17 @@
       });
 
       var go = function () {
+        // Measure at most once per frame and only post real changes, so layout shifts can't ping-pong.
+        var last = -1, queued = false;
+        var measure = function () {
+          queued = false;
+          var h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+          if (h !== last) { last = h; child._post({ t: 'height', h: h }); }
+        };
         var report = function () {
-          child._post({ t: 'height', h: document.documentElement.getBoundingClientRect().height });
+          if (queued) return;
+          queued = true;
+          (global.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(measure);
         };
         if ('ResizeObserver' in global) {
           var ro = new ResizeObserver(report);
@@ -378,8 +448,8 @@
           if (document.body) ro.observe(document.body);
         }
         global.addEventListener('load', report);
-        report();
-        child._post({ t: 'hello' });
+        measure();
+        child._post({ t: 'hello', lib: VERSION });
       };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
       return child;
@@ -387,13 +457,14 @@
     /** Expose functions the parent can call. opts.origins limits which parent origins may call them. */
     expose: function (h, opts) { child._peer.expose(h, opts); return child; },
     call: function (method) { return child.request(method, Array.prototype.slice.call(arguments, 1)); },
-    /** Like call(), with options: { signal: AbortSignal, timeout: ms }. No timeout by default. */
-    request: function (method, args, opts) { return child._peer.request(method, args, opts, 0); },
+    /** Like call(), with options: { signal: AbortSignal, timeout: ms }. Default timeout 10 s, 0 = none. */
+    request: function (method, args, opts) { return child._peer.request(method, args, opts, 10000); },
     emit: function (name, data) { child._post({ t: 'event', name: name, data: data }); },
     on: function (name, fn) { (child._ev[name] = child._ev[name] || []).push(fn); return child; },
     onTheme: function (fn) { child._themeFns.push(fn); return child; },
     _post: function (m) {
       m.__mf = 1;
+      m.v = PROTOCOL;
       if (child._parentOrigin) { global.parent.postMessage(m, target(child._parentOrigin)); return; }
       var o = child._origins;
       // Before the parent has spoken, post to each allowed origin: the browser drops the ones that don't match.
@@ -406,6 +477,6 @@
   if (global.customElements && !global.customElements.get('mat-frame')) {
     global.customElements.define('mat-frame', MatFrameElement);
   }
-  global.MatFrame = { version: '0.1.3', Element: MatFrameElement, child: child, sandbox: SANDBOX, strings: T };
+  global.MatFrame = { version: VERSION, protocol: PROTOCOL, Element: MatFrameElement, child: child, sandbox: SANDBOX, strings: T };
   if (typeof module === 'object' && module.exports) module.exports = global.MatFrame;
 })(typeof window !== 'undefined' ? window : this);

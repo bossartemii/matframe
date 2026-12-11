@@ -17,10 +17,13 @@
     '<mat-frame id="d" src="' + C + '/xfo" handshake></mat-frame>' +
     '<mat-frame id="e" src="' + C + '/tests/fixtures/late.html" handshake handshake-grace="500"></mat-frame>' +
     '<mat-frame id="g" src="' + C + '/slow" handshake timeout="20000"></mat-frame>' +
+    '<mat-frame id="r" src="' + C + '/tests/fixtures/runaway.html" auto-height sandbox="strict"></mat-frame>' +
+    '<mat-frame id="p" src="' + C + '/tests/fixtures/future.html" handshake sandbox="strict"></mat-frame>' +
     '<mat-frame id="w" src="' + C + '/tests/fixtures/child.html" origin="' + C + '" sandbox="standard"></mat-frame>');
 </script>
 <script>
-  window.T0 = Date.now(); window.errs = {}; window.parentLog = [];
+  window.T0 = Date.now(); window.errs = {}; window.parentLog = []; window.loops = [];
+  document.getElementById('r').addEventListener('mf-resize-loop', function (ev) { loops.push(ev.detail.height); });
   ['b', 'c', 'd', 'e'].forEach(function (id) {
     document.getElementById(id).addEventListener('mf-error', function (ev) { errs[id] = { reason: ev.detail.reason, at: Date.now() - T0 }; });
   });

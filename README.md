@@ -2,7 +2,7 @@
 
 **An `<iframe>` wrapper for embeds you control.** One tag, `<mat-frame>`, that sizes itself to its content, talks to the page with cancellable Promises, and never fails silently.
 
-[![npm](https://img.shields.io/npm/v/matframe)](https://www.npmjs.com/package/matframe) [![CI](https://github.com/bossartemii/matframe/actions/workflows/ci.yml/badge.svg)](https://github.com/bossartemii/matframe/actions/workflows/ci.yml) [![size](https://img.shields.io/bundlephobia/minzip/matframe)](https://bundlephobia.com/package/matframe) · Zero dependencies · ~4.5 KB gzipped · works with React, Vue, Angular, PHP, Svelte or plain HTML.
+[![npm](https://img.shields.io/npm/v/matframe)](https://www.npmjs.com/package/matframe) [![CI](https://github.com/bossartemii/matframe/actions/workflows/ci.yml/badge.svg)](https://github.com/bossartemii/matframe/actions/workflows/ci.yml) [![size](https://img.shields.io/bundlephobia/minzip/matframe)](https://bundlephobia.com/package/matframe) · Zero dependencies · ~5 KB gzipped · works with React, Vue, Angular, PHP, Svelte or plain HTML.
 
 🇮🇹 [Leggi in italiano](README.it.md) · ▶️ [Live demo](https://bossartemii.github.io/matframe/)
 
@@ -316,7 +316,31 @@ All events bubble and cross shadow DOM.
 | `mf-ready` | — (handshake done) |
 | `mf-resize` | `{ height }` |
 | `mf-message` | `{ name, data }` from the child's `emit()` |
-| `mf-error` | `{ message, reason }` — `reason` is `timeout` (never loaded) or `no-handshake` (loaded, never answered) |
+| `mf-error` | `{ message, reason }` — `reason` is `timeout` (never loaded), `no-handshake` (loaded, never answered) or `protocol` (incompatible MatFrame version in the child) |
+| `mf-resize-loop` | `{ height }` — auto-height stopped because the child grows with the frame (see below) |
+
+### Errors and values
+
+Errors thrown in a handler reach the caller with their `name`, `message`, `code` and `data` (and `remote: true`):
+
+```js
+// child
+MatFrame.child.expose({ save(form) { const e = new Error('Email is invalid'); e.code = 'E_BAD'; e.data = { field: 'email' }; throw e; } });
+// parent
+try { await frame.call('save', form); } catch (e) { if (e.code === 'E_BAD') highlight(e.data.field); }
+```
+
+Arguments and results are copied with structured clone: plain data, `Date`, `Map`, `Set`, `Blob` and typed arrays work; **functions, DOM nodes and class instances don't**. Such a call rejects right away with `DataCloneError` instead of hanging.
+
+Default timeouts: 5 s for parent calls (`call-timeout`), 10 s for child calls. Override per call with `request(method, args, { timeout })`.
+
+The full message format is documented in [PROTOCOL.md](PROTOCOL.md). It is versioned: a parent and a child with incompatible protocol versions fail with reason `protocol` instead of half-working.
+
+### Auto-height details
+
+- The frame grows **and shrinks** with the child's document. The child measures at most once per animation frame and only reports real changes.
+- **Feedback loops are caught.** A child sized to its own viewport (`min-height: 100vh` plus a margin) would grow forever. If the frame keeps growing for 40 steps and more than three screens without a `max-height`, auto-height stops, warns in the console and fires `mf-resize-loop`. Fix the child's CSS or set `max-height`.
+- Frames scrolled out of view may pause rendering in some browsers; their height catches up when they become visible.
 
 ## Styling
 

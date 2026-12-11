@@ -1,6 +1,13 @@
-// Type definitions for MatFrame 0.1.3
+// Type definitions for MatFrame 0.1.4
 export type MatFrameState = 'idle' | 'loading' | 'ready' | 'error';
-export type MatFrameErrorReason = 'timeout' | 'no-handshake';
+export type MatFrameErrorReason = 'timeout' | 'no-handshake' | 'protocol';
+
+/** Errors from the other side keep their name, message, code and data. */
+export interface MatFrameRemoteError extends Error {
+  code?: string | number;
+  data?: unknown;
+  remote: true;
+}
 
 export interface RequestOptions {
   /** Abort the call: the promise rejects with an AbortError and the other side's handler sees this.signal abort. */
@@ -48,6 +55,7 @@ export interface MatFrameChild {
 
 export interface MatFrameGlobal {
   version: string;
+  protocol: number;
   Element: { new (): MatFrameElement };
   child: MatFrameChild;
   sandbox: Record<'strict' | 'standard' | 'trusted', string>;
@@ -65,6 +73,7 @@ declare global {
     'mf-resize': CustomEvent<{ height: number }>;
     'mf-message': CustomEvent<{ name: string; data: unknown }>;
     'mf-error': CustomEvent<{ message: string; reason: MatFrameErrorReason }>;
+    'mf-resize-loop': CustomEvent<{ height: number }>;
   }
 }
 

@@ -10,6 +10,9 @@
   window.log = [];
   MatFrame.child.expose({
     echo: function (x) { return { x: x, origin: this.origin }; },
+    removeRows: function () { var l = document.getElementById('list'); while (l.children.length > 1) l.removeChild(l.lastChild); return 1; },
+    fail: function () { var e = new Error('Email is invalid'); e.name = 'ValidationError'; e.code = 'E_BAD'; e.data = { field: 'email' }; throw e; },
+    giveFunction: function () { return function () {}; },
     addRows: function (n) { for (var i = 0; i < n; i++) { var li = document.createElement('li'); li.textContent = 'row'; li.style.height = '40px'; document.getElementById('list').appendChild(li); } return document.getElementById('list').children.length; },
     slow: function (ms) {
       var s = this.signal;

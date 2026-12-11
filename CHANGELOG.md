@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.4 — 2026-12-11
+
+Hardening after external code reviews.
+
+- **Errors cross the boundary intact:** handler errors keep `name`, `message`, `code` and `data` (plus `remote: true`) instead of becoming a bare message.
+- **Versioned wire protocol:** every message carries `v`; an incompatible child fails with the new reason `protocol` instead of half-working. Documented in `PROTOCOL.md`.
+- **No hanging on bad values:** arguments or results that can't be structured-cloned reject immediately with `DataCloneError`.
+- **Child calls time out by default** after 10 s (parent calls already did after 5 s).
+- **Auto-height:** the child measures once per animation frame and only reports changes; a 100vh feedback loop is detected and stopped with a console warning and an `mf-resize-loop` event. Shrinking is now covered by tests.
+- 51 browser tests (was 40).
+
 ## 0.1.3 — 2026-12-02
 
 - **Minified build:** `matframe.min.js`, about 4.5 KB gzipped, now the CDN default (`matframe/min` in bundlers). Minified and source builds interoperate.

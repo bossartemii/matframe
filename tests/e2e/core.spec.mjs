@@ -29,6 +29,31 @@ for (const b of builds) {
       await expect.poll(() => page.evaluate(() => parseInt(document.getElementById('a').style.height, 10))).toBeGreaterThan(before + 150);
     });
 
+    test('auto-height also shrinks when content is removed', async ({ page }) => {
+      await page.evaluate(() => document.getElementById('a').call('addRows', 6));
+      await expect.poll(() => page.evaluate(() => parseInt(document.getElementById('a').style.height, 10))).toBeGreaterThan(250);
+      const tall = await page.evaluate(() => parseInt(document.getElementById('a').style.height, 10));
+      await page.evaluate(() => document.getElementById('a').call('removeRows'));
+      await expect.poll(() => page.evaluate(() => parseInt(document.getElementById('a').style.height, 10))).toBeLessThan(tall - 200);
+    });
+
+    test('errors keep name, message, code and data across the boundary', async ({ page }) => {
+      const e = await page.evaluate(async () => {
+        try { await document.getElementById('a').call('fail'); } catch (err) { return { name: err.name, message: err.message, code: err.code, data: err.data, remote: err.remote }; }
+      });
+      expect(e).toEqual({ name: 'ValidationError', message: 'Email is invalid', code: 'E_BAD', data: { field: 'email' }, remote: true });
+    });
+
+    test('values that cannot be cloned reject clearly instead of hanging', async ({ page }) => {
+      const r = await page.evaluate(async () => {
+        const a = document.getElementById('a'); const out = [];
+        try { await a.call('echo', () => 1); } catch (e) { out.push(e.name); }
+        try { await a.call('giveFunction'); } catch (e) { out.push(e.name); }
+        return out;
+      });
+      expect(r).toEqual(['DataCloneError', 'DataCloneError']);
+    });
+
     test('parent can abort a call and the child handler sees it', async ({ page }) => {
       const r = await page.evaluate(async () => {
         const c = new AbortController();
@@ -102,3 +127,21 @@ for (const b of builds) {
     });
   });
 }
+
+test.describe('protocol and safety', () => {
+  test('an incompatible child protocol fails loudly', async ({ page }) => {
+    await page.goto('/tests/fixtures/parent.html');
+    await expect.poll(() => page.evaluate(() => document.getElementById('p').errorReason)).toBe('protocol');
+  });
+
+  test('a 100vh feedback loop is stopped instead of growing forever', async ({ page }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width: 1000, height: 300 });
+    await page.goto('/tests/fixtures/parent.html');
+    await page.evaluate(() => document.getElementById('r').scrollIntoView());
+    await expect.poll(() => page.evaluate(() => window.loops.length), { timeout: 45000 }).toBe(1);
+    const h = await page.evaluate(() => document.getElementById('r').style.height);
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => document.getElementById('r').style.height)).toBe(h);
+  });
+});
