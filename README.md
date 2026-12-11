@@ -445,6 +445,10 @@ Make Claude Code, Cursor, Windsurf, Copilot, Lovable, Bolt, v0 or Replit use `<m
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
 
+## Embed architecture reviews
+
+Building an embeddable widget for other people's sites and fighting CSP, Safari or resize issues? I offer paid embed architecture reviews and integration help: [companyardim@gmail.com](mailto:companyardim@gmail.com).
+
 ## License
 
 [MIT](LICENSE)

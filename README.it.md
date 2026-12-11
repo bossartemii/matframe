@@ -93,6 +93,10 @@ Documentazione completa di attributi, API ed eventi nel [README in inglese](READ
 
 Per far usare `<mat-frame>` al posto di `<iframe>` in automatico a Claude Code, Cursor, Windsurf, Copilot, Lovable, Bolt, v0 o Replit, copia il file pronto dalla cartella [`integrations/`](integrations).
 
+## Consulenza
+
+Stai costruendo un widget da incorporare nei siti dei tuoi clienti e combatti con CSP, Safari o problemi di altezza? Offro revisioni dell'architettura e supporto all'integrazione a pagamento: [companyardim@gmail.com](mailto:companyardim@gmail.com).
+
 ## Licenza
 
 [MIT](LICENSE) — libero per uso personale e commerciale.
