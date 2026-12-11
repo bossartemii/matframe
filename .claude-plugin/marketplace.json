@@ -1,0 +1,15 @@
+{
+  "name": "matframe",
+  "description": "MatFrame for Claude Code: build iframe embeds with auto-height, Promise messaging and a fallback.",
+  "owner": {
+    "name": "bossartemii",
+    "url": "https://github.com/bossartemii"
+  },
+  "plugins": [
+    {
+      "name": "matframe",
+      "source": "./plugins/matframe",
+      "description": "Teaches Claude to use <mat-frame> instead of hand-written iframe + postMessage code: auto-height, cancellable calls, origin allowlists, fallback, SSR, React/Vue/Angular/PHP."
+    }
+  ]
+}

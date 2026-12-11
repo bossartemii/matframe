@@ -45,6 +45,13 @@ const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
 writeFileSync(new URL('custom-elements.json', root), JSON.stringify(customElementsManifest(pkg.version), null, 2) + '\n');
 writeFileSync(new URL('vscode.html-custom-data.json', root), JSON.stringify(vscodeHtmlData(), null, 2) + '\n');
 
+// The Claude Code plugin ships the same skill as integrations/claude-code, with the package version.
+writeFileSync(new URL('plugins/matframe/skills/matframe/SKILL.md', root), readFileSync(new URL('integrations/claude-code/SKILL.md', root), 'utf8'));
+const pluginPath = new URL('plugins/matframe/.claude-plugin/plugin.json', root);
+const plugin = JSON.parse(readFileSync(pluginPath, 'utf8'));
+plugin.version = pkg.version;
+writeFileSync(pluginPath, JSON.stringify(plugin, null, 2) + '\n');
+
 const kb = (n) => (n / 1024).toFixed(1) + ' KB';
 console.log('matframe.js      ', kb(src.length), '·', kb(gzipSync(src).length), 'gzip');
 console.log('matframe.min.js  ', kb(code.length), '·', kb(gzipSync(code).length), 'gzip');

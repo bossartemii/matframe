@@ -1,4 +1,4 @@
-/*! MatFrame v0.1.6 — an <iframe> wrapper for embeds you control. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
+/*! MatFrame v0.1.7 — an <iframe> wrapper for embeds you control. Web component, zero dependencies. MIT License. https://github.com/bossartemii/matframe */
 (function (global) {
   'use strict';
 
@@ -9,7 +9,7 @@
   };
   var seq = 0;
   var PROTOCOL = 1; // wire format version, see PROTOCOL.md
-  var VERSION = '0.1.6';
+  var VERSION = '0.1.7';
 
   /* UI and error strings. Override any of them: MatFrame.strings.retry = 'Riprova' */
   var T = {
@@ -36,6 +36,16 @@
   function allowed(origins, origin) {
     return !origins.length || origins.indexOf('*') > -1 || origins.indexOf(origin) > -1;
   }
+  /* Every console message has a stable code, searchable and documented:
+     https://github.com/bossartemii/matframe#console-messages */
+  var DOCS = 'https://github.com/bossartemii/matframe#console-messages';
+  var warned = {};
+  function warn(code, text, onceKey) {
+    if (onceKey) { if (warned[onceKey]) return; warned[onceKey] = 1; }
+    if (global.console) console.warn('[matframe] ' + code + ': ' + text + ' (' + DOCS + ')');
+  }
+  function name(el) { return el.id ? '#' + el.id : '<mat-frame src="' + (el.getAttribute('src') || 'srcdoc') + '">'; }
+
   function target(origin) { return origin && origin !== 'null' ? origin : '*'; }
 
   /* Errors do not survive structured clone, so they travel as a plain envelope. */
@@ -237,6 +247,7 @@
     reload() { this._start(); }
 
     /* Internals */
+    _uid() { return this.__uid || (this.__uid = ++seq); }
     _origins() { return list(this.getAttribute('origin')); }
 
     _start() {
@@ -267,7 +278,7 @@
       if (sbValue != null) f.setAttribute('sandbox', sbValue);
       var o = this._origins();
       if (sbValue != null && !/allow-same-origin/.test(sbValue) && o.length && o.indexOf('*') < 0 && o.indexOf('null') < 0 && global.console) {
-        console.warn('[MatFrame] origin="' + o.join(' ') + '" will never match: without allow-same-origin the child\'s origin is "null". Use sandbox="trusted" (safe for cross-origin content) or add allow-same-origin.');
+        warn('MF-SANDBOX', name(this) + ' origin="' + o.join(' ') + '" can never match: without allow-same-origin the child\'s origin is "null". Use sandbox="trusted" (safe for cross-origin content).');
       }
       f.title = this.getAttribute('title') || T.title;
       if (this.hasAttribute('allow')) f.setAttribute('allow', this.getAttribute('allow'));
@@ -317,10 +328,14 @@
       if (!this._frame || e.source !== this._frame.contentWindow) return;
       var m = e.data;
       if (!m || m.__mf !== 1) return;
-      if (!allowed(this._origins(), e.origin)) { this._trace('drop', m, e.origin, 'origin not allowed'); return; }
+      if (!allowed(this._origins(), e.origin)) {
+        this._trace('drop', m, e.origin, 'origin not allowed');
+        warn('MF-ORIGIN', 'origin mismatch on ' + name(this) + ': expected ' + this._origins().join(' or ') + ', got ' + e.origin + '. Message ignored.', 'p' + this._uid() + e.origin);
+        return;
+      }
       if ((m.v || 1) !== PROTOCOL) {
         this._trace('drop', m, e.origin, 'protocol ' + m.v);
-        if (!this._warnedV && global.console) { this._warnedV = true; console.warn('[MatFrame] ' + T.protocol + ' Parent protocol ' + PROTOCOL + ', child ' + m.v + '.'); }
+        warn('MF-PROTOCOL', 'protocol mismatch on ' + name(this) + ': parent speaks v' + PROTOCOL + ', child v' + m.v + '. Use the same MatFrame major version on both sides.', 'v' + this._uid());
         if (m.t === 'hello') { clearTimeout(this._timer); this._fail(T.protocol, 'protocol'); }
         return;
       }
@@ -404,7 +419,7 @@
         var limit = 3 * (global.innerHeight || 800);
         if (!this.hasAttribute('max-height') && this._run.steps >= 40 && h - this._run.from > limit) {
           this._frozen = true;
-          if (global.console) console.warn('[MatFrame] auto-height stopped: the embedded page keeps growing with the frame (often height: 100vh plus a margin). Fix the child CSS or set max-height.');
+          warn('MF-LOOP', 'auto-height stopped on ' + name(this) + ' at ' + this._h + 'px: the embedded page keeps growing with the frame (often height: 100vh plus a margin). Fix the child CSS or set max-height.');
           this._fire('mf-resize-loop', { height: this._h });
           return;
         }
@@ -448,9 +463,12 @@
         if (e.source !== global.parent) return;
         var m = e.data;
         if (!m || m.__mf !== 1) return;
-        if (!allowed(child._origins, e.origin)) return;
+        if (!allowed(child._origins, e.origin)) {
+          warn('MF-ORIGIN', 'origin mismatch in the embedded page: expected parent ' + child._origins.join(' or ') + ', got ' + e.origin + '. Message ignored.', 'c' + e.origin);
+          return;
+        }
         if ((m.v || 1) !== PROTOCOL) {
-          if (!child._warnedV && global.console) { child._warnedV = true; console.warn('[MatFrame] ' + T.protocol + ' Child protocol ' + PROTOCOL + ', parent ' + m.v + '.'); }
+          warn('MF-PROTOCOL', 'protocol mismatch in the embedded page: child speaks v' + PROTOCOL + ', parent v' + m.v + '. Use the same MatFrame major version on both sides.', 'cv');
           return;
         }
         child._parentOrigin = e.origin;

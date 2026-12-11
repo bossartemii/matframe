@@ -117,8 +117,10 @@ for (const b of builds) {
 
     test('warns when origin can never match because of the sandbox', async ({ page }) => {
       const w = await page.evaluate(() => window.warnings.join('\n'));
-      expect(w).toContain('[MatFrame]');
+      expect(w).toContain('[matframe] MF-SANDBOX');
       expect(w).toContain('"null"');
+      expect(w).toMatch(/\[matframe\] MF-ORIGIN: origin mismatch on #w: expected http:\/\/127\.0\.0\.1:4174, got null/);
+      expect(w).toContain('github.com/bossartemii/matframe#console-messages');
     });
 
     test('theme is synced to the child', async ({ page }) => {

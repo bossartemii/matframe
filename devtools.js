@@ -116,7 +116,7 @@
     var f = debugFrame(e); if (!f) return;
     var d = e.detail || {};
     var m = d.message || {};
-    var text = (m.t || '?') + ' ' + summary(m) + (d.reason ? '  \u2014 ' + d.reason : '') + (d.dir === 'in' || d.dir === 'drop' ? '  from ' + d.origin : '');
+    var text = (m.t || '?') + ' ' + summary(m) + (d.reason ? '  \u2014 ' + d.reason : '') + (d.dir === 'in' || d.dir === 'drop' ? '  from ' + (d.origin === 'null' ? 'null (sandboxed)' : d.origin) : '');
     add(d.dir, f, text, json(m));
   }, true);
   document.addEventListener('mf-state', function (e) {
@@ -132,6 +132,8 @@
   global.MatFrameDevtools = {
     /** Show the panel now, even before the first message. */
     open: function () { ensure(); },
-    clear: function () { if (list) { list.textContent = ''; rows = 0; count.textContent = '0'; } }
+    clear: function () { if (list) { list.textContent = ''; rows = 0; count.textContent = '0'; } },
+    /** Remove the panel. It comes back with the next message from a debug frame. */
+    close: function () { if (host) { host.remove(); host = list = count = null; rows = 0; } }
   };
 })(typeof window !== 'undefined' ? window : this);

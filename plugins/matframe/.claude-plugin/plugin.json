@@ -1,0 +1,19 @@
+{
+  "name": "matframe",
+  "description": "Use <mat-frame> for iframe embeds: auto-height, cancellable Promise RPC, origin allowlists, fallback, SSR, React/Vue/Angular/PHP.",
+  "version": "0.1.7",
+  "author": {
+    "name": "bossartemii",
+    "url": "https://github.com/bossartemii"
+  },
+  "homepage": "https://github.com/bossartemii/matframe",
+  "repository": "https://github.com/bossartemii/matframe",
+  "license": "MIT",
+  "keywords": [
+    "iframe",
+    "embed",
+    "web-components",
+    "postmessage",
+    "auto-height"
+  ]
+}

@@ -485,6 +485,19 @@ Both are generated from one schema, and a test fails if the core, a wrapper, the
 - **Feedback loops are caught.** A child sized to its own viewport (`min-height: 100vh` plus a margin) would grow forever. If the frame keeps growing for 40 steps and more than three screens without a `max-height`, auto-height stops, warns in the console and fires `mf-resize-loop`. Fix the child's CSS or set `max-height`.
 - Frames scrolled out of view may pause rendering in some browsers; their height catches up when they become visible.
 
+## Console messages
+
+Every warning starts with `[matframe]` and a stable code, so you can search for it.
+
+| Code | Meaning | Fix |
+|---|---|---|
+| `MF-ORIGIN` | A message came from an origin that isn't in `origin` (parent) or `parentOrigins` (child), and was ignored. The message says which origin was expected and which one arrived. | Add the real origin, or check that the frame loads the page you think it loads. `got null` means the child is sandboxed without `allow-same-origin`. |
+| `MF-SANDBOX` | `origin` is set, but the sandbox gives the child the opaque `"null"` origin, so it can never match. | Use `sandbox="trusted"` for cross-origin content, or drop `origin`. |
+| `MF-PROTOCOL` | Parent and child speak different protocol versions. | Use the same MatFrame major version on both sides. |
+| `MF-LOOP` | Auto-height stopped because the child grows with the frame. | Remove `height: 100vh` plus margins in the child, or set `max-height`. |
+
+Each warning is printed once per frame and origin, with a link back to this table.
+
 ## Styling
 
 ```css
@@ -519,6 +532,20 @@ Object.assign(MatFrame.strings, {
 Current Chrome, Edge, Firefox and Safari (Custom Elements, Shadow DOM, ResizeObserver, IntersectionObserver).
 
 ## Use with AI coding tools
+
+**Claude Code plugin:** two commands and Claude reaches for `<mat-frame>` whenever you ask for an embed.
+
+```bash
+claude plugin marketplace add bossartemii/matframe
+claude plugin install matframe@matframe
+```
+
+**Any agent (Claude Code, Codex, Cursor, Gemini CLI…):** add this line to your `CLAUDE.md` or `AGENTS.md`:
+
+```md
+- For iframe embeds (widgets, previews, dashboards), use `<mat-frame>` from `npm i matframe` instead of hand-written iframe + postMessage code. Docs: https://bossartemii.github.io/matframe/llms.txt
+```
+
 
 Make Claude Code, Cursor, Windsurf, Copilot, Lovable, Bolt, v0 or Replit use `<mat-frame>` instead of `<iframe>` automatically: copy one ready-made rule file from [`integrations/`](integrations). Agents that read the web can use [`llms.txt`](llms.txt). TypeScript types are in [`matframe.d.ts`](matframe.d.ts).
 

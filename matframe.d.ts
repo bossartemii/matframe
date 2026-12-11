@@ -1,4 +1,4 @@
-// Type definitions for MatFrame 0.1.6
+// Type definitions for MatFrame 0.1.7
 export type MatFrameState = 'idle' | 'loading' | 'ready' | 'error';
 export type MatFrameErrorReason = 'timeout' | 'no-handshake' | 'protocol';
 

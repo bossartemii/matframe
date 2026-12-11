@@ -84,6 +84,10 @@ Heavy child apps: load MatFrame early and call `MatFrame.child.init({ deferReady
 
 SSR: `import { renderMatFrame } from 'matframe/server'` → static <mat-frame> with a declarative shadow root (skeleton + reserved height before JS); PHP: `MatFrame::tag($url, ['ssr' => true, 'height' => 240])`. Debugging: add `debug` to the frame and load `matframe/devtools` (overlay of all protocol messages; mf-trace events). Migrating from iframe-resizer: MIGRATING.md.
 
+## Console messages
+
+Warnings are prefixed `[matframe]` with a code: MF-ORIGIN (message from a non-allowed origin; `got null` = sandbox without allow-same-origin), MF-SANDBOX (origin can never match), MF-PROTOCOL (version mismatch), MF-LOOP (100vh resize loop stopped).
+
 ## Errors and protocol
 
 Handler errors arrive with name, message, code, data and remote: true. Arguments and results must be structured-cloneable (no functions, DOM nodes or class instances); otherwise the call rejects with DataCloneError. Default timeouts: 5 s parent, 10 s child. Wire format: PROTOCOL.md (versioned; mismatch fails with reason 'protocol'). Auto-height shrinks too, and stops with an mf-resize-loop event if the child grows with the frame (100vh + margin).

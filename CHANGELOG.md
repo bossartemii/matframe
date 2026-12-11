@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.7 — 2026-12-11
+
+- **Claude Code plugin:** `claude plugin marketplace add bossartemii/matframe` then `claude plugin install matframe@matframe`. Validated and install-tested with the Claude Code CLI.
+- **Coded console messages:** `[matframe] MF-ORIGIN`, `MF-SANDBOX`, `MF-PROTOCOL`, `MF-LOOP`, each with expected vs received values and a link to the docs. Origin mismatches are now reported (once per frame and origin) instead of being ignored silently.
+- **Demo:** a "Show the protocol" button opens the devtools overlay on the main frame.
+- `MatFrameDevtools.close()`; README snippet for `CLAUDE.md` / `AGENTS.md`; broader npm keywords.
+
 ## 0.1.6 — 2026-12-11
 
 - **Server rendering:** `import { renderMatFrame } from 'matframe/server'` and PHP `'ssr' => true` render a declarative shadow root, so the skeleton and height are there before JavaScript. The element adopts it on upgrade.

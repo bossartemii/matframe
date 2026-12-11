@@ -75,6 +75,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script id="mflib">/*LIB*/</script>
+<script>/*DEVTOOLS*/</script>
 </head>
 <body>
 
@@ -86,7 +87,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <p class="lead">An iframe wrapper for embeds you control: it fits its content, talks to the page with cancellable Promises and never fails silently. One tag, <code>&lt;mat-frame&gt;</code>, zero dependencies.</p>
       <div class="install"><code>npm i matframe</code><button class="copy-inline ghost" type="button" data-copy="npm i matframe">Copy</button><span class="note" style="margin:0">or CDN, React, Vue, Angular, PHP: see “How to use it”</span></div>
     </div>
-    <span class="tag">v0.1.6 · ~5.5 KB gzip</span>
+    <span class="tag">v0.1.7 · ~5.5 KB gzip</span>
   </div>
 
   <div class="hero">
@@ -106,6 +107,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
         <div class="btns">
           <button id="ask" type="button">Ask the frame for data</button>
           <button id="theme" class="ghost" type="button">Theme: light</button>
+          <button id="proto" class="ghost" type="button" aria-pressed="false">Show the protocol</button>
         </div>
       </div>
       <div class="strip">
@@ -254,6 +256,14 @@ ${S}document.getElementById('t').textContent='Started at '+new Date().toLocaleTi
     log('call("getInfo")');
     try { log('reply: ' + JSON.stringify(await f1.call('getInfo')), true); }
     catch (err) { log('error: ' + err.message, true); }
+  });
+  $('proto').addEventListener('click', (e) => {
+    const on = !f1.hasAttribute('debug');
+    f1.toggleAttribute('debug', on);
+    e.currentTarget.setAttribute('aria-pressed', String(on));
+    e.currentTarget.textContent = on ? 'Hide the protocol' : 'Show the protocol';
+    if (on) { window.MatFrameDevtools.open(); f1.call('getInfo').catch(() => {}); f1.emit('hello-devtools', { at: Date.now() }); }
+    else window.MatFrameDevtools.close();
   });
   $('theme').addEventListener('click', (e) => {
     const dark = f1.getAttribute('theme') !== 'dark';

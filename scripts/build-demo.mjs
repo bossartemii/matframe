@@ -2,5 +2,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 const tpl = readFileSync(new URL('../demo/template.html', import.meta.url), 'utf8');
 const lib = readFileSync(new URL('../matframe.js', import.meta.url), 'utf8');
-writeFileSync(new URL('../docs/index.html', import.meta.url), tpl.replace('/*LIB*/', () => lib));
+const devtools = readFileSync(new URL('../devtools.js', import.meta.url), 'utf8');
+// Inline scripts must not contain "</script", or the browser ends the <script> tag there.
+const inline = (code) => code.replace(/<\/script/gi, '<\\/script');
+writeFileSync(new URL('../docs/index.html', import.meta.url), tpl.replace('/*LIB*/', () => inline(lib)).replace('/*DEVTOOLS*/', () => inline(devtools)));
 console.log('docs/index.html built');
